@@ -1,186 +1,326 @@
-// DANNACHI EARN V2 - FINAL
-let points = Number(localStorage.getItem('dnc_points') || 0);
-let done = Number(localStorage.getItem('dnc_done') || 0);
-let myReferral = localStorage.getItem('dnc_myReferral') || '';
-let currency = localStorage.getItem('dnc_currency') || 'USD';
-let user = JSON.parse(localStorage.getItem('dnc_user') || 'null');
-let withdraws = JSON.parse(localStorage.getItem('dnc_withdraws') || '[]');
-let lastBonus = localStorage.getItem('dnc_lastBonus') || '';
+// Dannachi Earn - main script (loaded by index.html)
 
-const RATES = {USD:1, NGN:1500, GHS:15, KES:130, ZAR:18, GBP:0.79, EUR:0.92, INR:83, BRL:5, PHP:58};
-const SYMBOLS = {USD:'$', NGN:'₦', GHS:'GH₵', KES:'KSh ', ZAR:'R ', GBP:'£', EUR:'€', INR:'₹', BRL:'R$ ', PHP:'₱'};
-const MIN_WITHDRAW_USD = 2;
+// ---- Settings: change numbers here and they update everywhere on the site ----
+const POINTS_PER_USD = 7000;   // 7,000 pts = $1 (about the same as the old 500 pts = $0.07)
+const MIN_WITHDRAW_USD = 2;    // must match the Terms page
+const MIN_WITHDRAW_PTS = MIN_WITHDRAW_USD * POINTS_PER_USD;
+const DAILY_BONUS = 10;
+const PROFILE_BONUS = 20;
 
-function updateUI(){
-  document.getElementById('pointsDisplay').textContent = points + ' pts';
-  let usd = points / 100;
-  let converted = usd * (RATES[currency] || 1);
-  document.getElementById('moneyDisplay').textContent = 'Approx ' + (SYMBOLS[currency]||'$') + converted.toFixed(2) + ' (' + currency + ')';
-  document.getElementById('earnedDisplay').textContent = '$' + usd.toFixed(2);
-  document.getElementById('doneCount').textContent = done;
-  if(myReferral){
-    document.getElementById('referralDisplay').textContent = 'Your Referral Code: ' + myReferral + ' - Share and earn 50 pts per friend!';
+const CURRENCIES = {
+  'Nigeria': {sym: '₦', rate: 1500},
+  'Ghana': {sym: 'GH₵', rate: 15},
+  'Kenya': {sym: 'KSh ', rate: 130},
+  'South Africa': {sym: 'R ', rate: 18},
+  'USA': {sym: '$', rate: 1},
+  'United Kingdom': {sym: '£', rate: 0.79},
+  'Canada': {sym: 'CA$', rate: 1.36},
+  'India': {sym: '₹', rate: 83},
+  'Philippines': {sym: '₱', rate: 58},
+  'Brazil': {sym: 'R$ ', rate: 5},
+  'Germany': {sym: '€', rate: 0.92},
+  'France': {sym: '€', rate: 0.92},
+  'Spain': {sym: '€', rate: 0.92}
+};
+
+// Minimum age: USA 14+, Europe 16+, everywhere else 18+ (same as the Terms page)
+const EUROPE_16 = ['Germany', 'France', 'Spain', 'United Kingdom'];
+function minAge(country) {
+  if (country === 'USA') return 14;
+  if (EUROPE_16.includes(country)) return 16;
+  return 18;
+}
+
+// Headline in each language (please have a native speaker check Hausa, Yoruba and Igbo)
+const TITLES = {
+  en: 'Earn Rewards For Your Opinion, Anywhere In The World',
+  fr: 'Gagnez des recompenses pour votre opinion, partout dans le monde',
+  ha: 'Sami lada don raayinka, a ko ina a duniya',
+  yo: 'Gba ere fun ero re, nibikibi ni agbaye',
+  ig: 'Nweta ugwo maka echiche gi, ebe obula n uwa'
+};
+
+// ---- Helpers ----
+const $ = id => document.getElementById(id);
+
+function readJSON(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : fallback;
+  } catch (e) {
+    return fallback;
   }
-  if(user){
-    document.getElementById('userName').textContent = 'Hi, ' + user.name;
-    document.getElementById('joinBtn').textContent = 'My Account';
+}
+
+let toastTimer;
+function toast(text, isError) {
+  let t = $('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    document.body.appendChild(t);
   }
-  localStorage.setItem('dnc_points', points);
-  localStorage.setItem('dnc_done', done);
+  t.className = 'toast' + (isError ? ' error' : '');
+  t.textContent = text;
+  t.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.style.display = 'none'; }, 4500);
 }
 
-function openSignup(){ document.getElementById('signupModal').style.display='block'; }
-function closeSignup(){ document.getElementById('signupModal').style.display='none'; }
-function openProfile(){ document.getElementById('profileModal').style.display='block'; }
+// ---- User and saved data (kept per email, on this device) ----
+let user = readJSON('dnc_user', null);
+if (user && !user.email) user = null;
+let data = null;
 
-function saveUser(){
-  let name = document.getElementById('fullName').value.trim();
-  let email = document.getElementById('email').value.trim();
-  let pass = document.getElementById('password').value;
-  let age = Number(document.getElementById('signupAge').value);
-  let country = document.getElementById('country').value;
-  if(!name || !email || !pass){ alert('Please fill Name, Email and Password'); return; }
-  if(pass.length < 6){ alert('Password must be at least 6 characters'); return; }
-  if(!age){ alert('Please enter your Age'); return; }
-  // Age rules
-  if(country === 'USA' && age < 14){ alert('USA minimum age is 14'); return; }
-  if(['Germany','France','Spain','United Kingdom'].includes(country) && age < 16){ alert('Europe minimum age is 16'); return; }
-  if(!['USA','Germany','France','Spain','United Kingdom'].includes(country) && age < 18){ alert('Your country minimum age is 18'); return; }
-  let code = 'DNC-' + name.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4) + '-' + Math.floor(1000 + Math.random()*9000);
-  myReferral = code;
-  localStorage.setItem('dnc_myReferral', code);
-  user = {name:name, email:email, country:country, age:age, payout:document.getElementById('payout').value, account:document.getElementById('payoutAccount').value, phone:document.getElementById('phone').value};
-  localStorage.setItem('dnc_user', JSON.stringify(user));
-  // Referral bonus for the person who invited
-  let ref = document.getElementById('referralInput').value.trim();
-  if(ref){ points += 10; alert('Referral code applied! You got +10 pts bonus. Your inviter will get 50 pts after your first survey.'); }
-  closeSignup();
-  updateUI();
-  alert('Welcome to Dannachi Earn, ' + name + '! Your Referral Code is ' + code);
+function makeCode(name) {
+  const letters = (name || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4).padEnd(4, 'X');
+  return 'DNC-' + letters + '-' + Math.floor(1000 + Math.random() * 9000);
+}
+function newData(name) {
+  return {points: 0, done: 0, lastBonus: '', profile: null, profileBonus: false,
+          referral: makeCode(name), referredBy: '', payout: 'PayPal', account: '', bank: ''};
+}
+function dataKey() { return 'dnc_data_' + user.email.toLowerCase(); }
+function saveData() {
+  if (!user || !data) return;
+  try { localStorage.setItem(dataKey(), JSON.stringify(data)); } catch (e) {}
+}
+function loadData() {
+  if (!user) { data = null; return; }
+  data = readJSON(dataKey(), null);
+  if (!data) { data = newData(user.name); saveData(); }
 }
 
-function saveProfile(){
-  let pAge = document.getElementById('pAge').value;
-  let pGender = document.getElementById('pGender').value;
-  if(!pAge || !pGender){ alert('Please fill Age and Gender'); return; }
-  let profile = {age:pAge, gender:pGender, job:document.getElementById('pJob').value, edu:document.getElementById('pEducation').value, income:document.getElementById('pIncome').value, marital:document.getElementById('pMarital').value, kids:document.getElementById('pKids').value, interests:document.getElementById('pInterests').value};
-  localStorage.setItem('dnc_profile', JSON.stringify(profile));
-  document.getElementById('profileModal').style.display='none';
-  points += 20;
-  updateUI();
-  alert('Profile saved! +20 pts bonus. Now surveys will match you better.');
+// ---- Money display ----
+function currentCurrency() {
+  const country = user ? user.country : 'Nigeria';
+  return CURRENCIES[country] || {sym: '$', rate: 1};
+}
+function fmt(points) {
+  const cur = currentCurrency();
+  const usd = points / POINTS_PER_USD;
+  const opts = {minimumFractionDigits: 2, maximumFractionDigits: 2};
+  return cur.sym + (usd * cur.rate).toLocaleString('en', opts) + ' = $' + usd.toLocaleString('en', opts);
 }
 
-function googleLogin(){
-  alert('Google Login: Firebase needed. For now, please Join with Email + Password. After you add Firebase config, Google Login will work automatically.');
-  openSignup();
-}
+function updateUI() {
+  const pts = data ? data.points : 0;
+  const country = user ? user.country : 'Nigeria';
+  $('pointsDisplay').textContent = pts.toLocaleString() + ' pts';
+  $('moneyDisplay').textContent = 'Approx ' + fmt(pts);
+  $('doneCount').textContent = data ? data.done : 0;
+  $('earnedDisplay').textContent = fmt(pts);
+  $('dashPoints').textContent = pts.toLocaleString() + ' pts';
+  $('dashMoney').textContent = fmt(pts);
+  $('dashCountry').textContent = 'Country: ' + country;
+  $('minWithdrawText').textContent = MIN_WITHDRAW_PTS.toLocaleString() + ' pts = ' + fmt(MIN_WITHDRAW_PTS);
+  $('hundredText').textContent = fmt(100);
 
-function claimDailyBonus(){
-  let today = new Date().toDateString();
-  if(lastBonus === today){ alert('You already claimed Daily Bonus today. Come back tomorrow!'); return; }
-  // Open ad - replace with your Adsterra link later
-  window.open('https://www.google.com', '_blank');
-  lastBonus = today;
-  localStorage.setItem('dnc_lastBonus', today);
-  points += 10;
-  updateUI();
-  alert('Daily Bonus claimed! +10 pts. Watch ad fully to keep bonus.');
-}
-
-function copyReferral(){
-  if(!myReferral){
-    alert('Please Join Free first to get your referral code');
-    openSignup(); return;
+  if (user) {
+    $('userName').textContent = 'Hi, ' + user.name;
+    $('dashName').textContent = 'Welcome, ' + user.name;
+    $('referralDisplay').textContent = 'Your Referral Code: ' + data.referral + ' - Share your link with friends!';
+    $('joinBtn').style.display = 'none';
+    $('loginBtn').style.display = 'none';
+    $('logoutBtn').style.display = 'inline-block';
+    $('dashBtn').style.display = 'inline-block';
+  } else {
+    $('userName').textContent = 'Hi, Guest';
+    $('dashName').textContent = 'My Dashboard';
+    $('referralDisplay').textContent = 'Join free to get your referral code.';
+    $('joinBtn').style.display = 'inline-block';
+    $('loginBtn').style.display = 'inline-block';
+    $('logoutBtn').style.display = 'none';
+    $('dashBtn').style.display = 'none';
   }
-  let link = window.location.href.split('?')[0] + '?ref=' + myReferral;
-  if(navigator.clipboard){ navigator.clipboard.writeText(link); }
-  alert('Referral link copied: ' + link + '\nShare it on WhatsApp, Facebook, TikTok!');
 }
 
-function redeem(){
-  if(!user){ alert('Please Join Free first'); openSignup(); return; }
-  let usd = points / 100;
-  if(usd < MIN_WITHDRAW_USD){
-    document.getElementById('redeemMsg').textContent = 'Minimum withdraw is $2 / ₦1000. You have $' + usd.toFixed(2) + '. Keep earning!';
-    document.getElementById('redeemMsg').style.color = 'red';
-    return;
-  }
-  let w = {name:user.name, email:user.email, points:points, usd:usd, payout:user.payout, account:user.account, date:new Date().toLocaleString(), status:'Pending'};
-  withdraws.push(w);
-  localStorage.setItem('dnc_withdraws', JSON.stringify(withdraws));
-  points = 0;
-  updateUI();
-  document.getElementById('redeemMsg').textContent = 'Withdraw request sent! $' + usd.toFixed(2) + ' - Pending. Daniel will pay you in 1-7 days via ' + user.payout + '.';
-  document.getElementById('redeemMsg').style.color = 'green';
+// Fill the dashboard forms with what was saved
+function fillForms() {
+  const p = (data && data.profile) || {};
+  $('pAge').value = p.age || (user ? user.age : '') || '';
+  $('pGender').value = p.gender || '';
+  $('pJob').value = p.job || '';
+  $('pEducation').value = p.education || '';
+  $('pInterests').value = p.interests || '';
+  $('payout').value = (data && data.payout) || 'PayPal';
+  $('payoutAccount').value = (data && data.account) || '';
+  $('bankSelect').value = (data && data.bank) || 'Select Your Bank';
 }
 
-function openAdmin(){
-  let pass = prompt('Admin Password (Only Daniel):');
-  if(pass !== 'DANIEL123'){
-    alert('Wrong password. Only Daniel can open Admin.');
-    return;
-  }
-  let html = 'Total Withdraw Requests: ' + withdraws.length + '<br><br>';
-  if(withdraws.length === 0) html += 'No withdraw requests yet.';
-  withdraws.forEach(function(w,i){
-    html += '<div style="border:1px solid #ddd;padding:10px;margin:8px 0;border-radius:8px"><b>' + w.name + '</b> - $' + w.usd.toFixed(2) + ' - ' + w.payout + ' - ' + w.account + '<br>' + w.date + ' - ' + w.status + '</div>';
-  });
-  document.getElementById('adminInfo').innerHTML = html;
-  document.getElementById('adminPanel').style.display='block';
+// ---- Pages ----
+function showPage(id) {
+  if (id === 'dashboardPage' && !user) id = 'loginPage';
+  document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('active'); });
+  $('loginPage').classList.remove('active');
+  $(id).classList.add('active');
+  window.scrollTo(0, 0);
 }
 
-function toggleDark(){
+function toggleDark() {
   document.body.classList.toggle('dark');
-  let btn = document.getElementById('darkBtn');
-  btn.textContent = document.body.classList.contains('dark') ? 'Light' : 'Dark';
+  try { localStorage.setItem('dnc_dark', document.body.classList.contains('dark')); } catch (e) {}
 }
 
-function changeLang(v){
-  let titles = {en:'Earn Rewards For Your Opinion, Anywhere In The World', fr:'Gagnez des recompenses pour votre opinion, partout dans le monde', es:'Gana recompensas por tu opinion, en cualquier parte del mundo', ha:'Sami lada don raayinka, a ko ina a duniya', yo:'Gba ere fun ero re, nibikibi ni agbaye', ig:'Nweta ugwo maka echiche gi, ebe obula n uwa'};
-  if(titles[v]) document.getElementById('t-title').textContent = titles[v];
+function toggleFaq(el) {
+  const a = el.nextElementSibling;
+  const wasOpen = a.classList.contains('open');
+  document.querySelectorAll('.faq-a').forEach(function (x) { x.classList.remove('open'); });
+  if (!wasOpen) a.classList.add('open');
 }
 
-function changeCurrency(v){
-  currency = v;
-  localStorage.setItem('dnc_currency', v);
+function changeLang(v) {
+  $('heroTitle').textContent = TITLES[v] || TITLES.en;
+  try { localStorage.setItem('dnc_lang', v); } catch (e) {}
+}
+
+// ---- Sign up / log in ----
+// Checks age and country (used by both the email form and Google login)
+function readAgeCountry() {
+  const age = Number($('signupAge').value);
+  const country = $('country').value;
+  if (!age) { toast('Please enter your age.', true); return null; }
+  const need = minAge(country);
+  if (age < need) { toast('The minimum age in ' + country + ' is ' + need + '.', true); return null; }
+  return {age: age, country: country};
+}
+
+function signIn(p) {
+  user = {name: p.name, email: p.email, age: p.age, country: p.country};
+  try { localStorage.setItem('dnc_user', JSON.stringify(user)); } catch (e) {}
+  loadData();
+  if (p.referredBy && !data.referredBy) {
+    data.referredBy = p.referredBy.slice(0, 40);
+    saveData();
+  }
+  fillForms();
   updateUI();
-  alert('Currency changed to ' + v + '. Minimum withdraw is $2 / equivalent in your currency.');
+  showPage('dashboardPage');
 }
 
-function checkVPN(){
-  // Simple check - real VPN detection is done by CPX/BitLabs
-  if(navigator.userAgent.includes('VPN')){ document.getElementById('vpnWarning').style.display='block'; document.getElementById('vpnWarning').textContent='VPN Detected! Turn OFF VPN to earn.'; }
+function saveUser() {
+  const name = $('fullName').value.trim();
+  const email = $('email').value.trim();
+  if (!name) { toast('Please enter your full name.', true); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Please enter a valid email address.', true); return; }
+  const ac = readAgeCountry();
+  if (!ac) return;
+  signIn({name: name, email: email, age: ac.age, country: ac.country, referredBy: $('referralInput').value.trim()});
+  toast('Welcome, ' + name + '!');
 }
 
-function openCPX(){
-  if(!user){ alert('Join Free first to take surveys'); openSignup(); return; }
-  alert('CPX: Paste your CPX App ID in script.js. After CPX approves you, surveys will open here.');
-  window.open('https://cpx-research.com', '_blank');
-}
-function openBitLabs(){
-  if(!user){ alert('Join Free first to take surveys'); openSignup(); return; }
-  alert('BitLabs: Paste your BitLabs Token in script.js. After BitLabs approves you, surveys will open here.');
-  window.open('https://bitlabs.ai', '_blank');
-}
-function openTheoremReach(){
-  if(!user){ alert('Join Free first'); openSignup(); return; }
-  alert('TheoremReach coming soon - Apply at theoremreach.com');
-  window.open('https://theoremreach.com', '_blank');
-}
-function openPollfish(){
-  if(!user){ alert('Join Free first'); openSignup(); return; }
-  alert('Pollfish coming soon - Apply at pollfish.com');
-  window.open('https://pollfish.com', '_blank');
+function logout() {
+  user = null;
+  data = null;
+  try { localStorage.removeItem('dnc_user'); } catch (e) {}
+  if (window.firebaseLogout) window.firebaseLogout();
+  fillForms();
+  updateUI();
+  showPage('homePage');
+  toast('You are logged out.');
 }
 
-// Check referral from URL
-let params = new URLSearchParams(window.location.search);
-if(params.get('ref')){
-  let refBox = document.getElementById('referralInput');
-  if(refBox) refBox.value = params.get('ref');
+// ---- Earning ----
+function dailyBonus() {
+  if (!user) {
+    toast('Join free or log in to claim your daily bonus.', true);
+    showPage('loginPage');
+    return;
+  }
+  const today = new Date().toDateString();
+  if (data.lastBonus === today) {
+    $('bonusMsg').textContent = 'You already claimed today. Come back tomorrow!';
+    toast('You already claimed your bonus today. Come back tomorrow!', true);
+    return;
+  }
+  data.lastBonus = today;
+  data.points += DAILY_BONUS;
+  saveData();
+  updateUI();
+  $('bonusMsg').textContent = '+' + DAILY_BONUS + ' pts added! Come back tomorrow.';
+  toast('You got +' + DAILY_BONUS + ' pts!');
 }
 
-document.getElementById('currencySelect').value = currency;
-checkVPN();
+function saveProfile() {
+  if (!user) { showPage('loginPage'); return; }
+  const p = {
+    age: $('pAge').value,
+    gender: $('pGender').value,
+    job: $('pJob').value,
+    education: $('pEducation').value,
+    interests: $('pInterests').value.trim()
+  };
+  if (!p.age || !p.gender) { toast('Please fill Age and Gender.', true); return; }
+  data.profile = p;
+  let extra = '';
+  if (!data.profileBonus) {
+    data.profileBonus = true;
+    data.points += PROFILE_BONUS;
+    extra = ' +' + PROFILE_BONUS + ' pts bonus!';
+  }
+  saveData();
+  updateUI();
+  toast('Profile saved!' + extra);
+}
+
+function copyReferral() {
+  if (!user) {
+    toast('Join free first to get your referral link.', true);
+    showPage('loginPage');
+    return;
+  }
+  const link = location.href.split('#')[0].split('?')[0] + '?ref=' + encodeURIComponent(data.referral);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(
+      function () { toast('Link copied: ' + link); },
+      function () { prompt('Copy your referral link:', link); }
+    );
+  } else {
+    prompt('Copy your referral link:', link);
+  }
+}
+
+// ---- Withdrawals ----
+// Payouts are not open yet. This only checks the details and saves them.
+function redeem() {
+  const msg = $('redeemMsg');
+  if (!user) { toast('Join free first.', true); showPage('loginPage'); return; }
+  data.payout = $('payout').value;
+  data.account = $('payoutAccount').value.trim();
+  data.bank = $('bankSelect').value;
+  saveData();
+  if (data.points < MIN_WITHDRAW_PTS) {
+    msg.textContent = 'You need ' + MIN_WITHDRAW_PTS.toLocaleString() + ' pts (' + fmt(MIN_WITHDRAW_PTS) + ') to withdraw. You have ' + data.points.toLocaleString() + ' pts.';
+    return;
+  }
+  if (!data.account) {
+    msg.textContent = 'Please enter your payout account first.';
+    return;
+  }
+  msg.textContent = 'Your payout details are saved. Withdrawals are not open yet - we will announce when payouts start.';
+}
+
+// ---- Start-up ----
+if (localStorage.getItem('dnc_dark') === 'true') document.body.classList.add('dark');
+
+const savedLang = localStorage.getItem('dnc_lang');
+if (savedLang && TITLES[savedLang]) {
+  $('langSelect').value = savedLang;
+  changeLang(savedLang);
+}
+
+// A friend's referral link (?ref=CODE) is remembered until they sign up
+const refParam = new URLSearchParams(location.search).get('ref');
+if (refParam) {
+  try { localStorage.setItem('dnc_ref', refParam.slice(0, 40)); } catch (e) {}
+}
+$('referralInput').value = localStorage.getItem('dnc_ref') || '';
+
+loadData();
+fillForms();
 updateUI();
+
+// Used by the Google login code at the bottom of index.html
+window.dncReadAgeCountry = readAgeCountry;
+window.dncSignIn = signIn;
+window.dncToast = toast;
