@@ -1,39 +1,88 @@
-*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
-:root{--primary:#0b1e4b;--gold:#d4a017;--bg:#f4f6fb;--card:#ffffff;--text:#111;--muted:#666}
-body.dark{--bg:#0f172a;--card:#1e293b;--text:#fff;--muted:#cbd5e1}
-body{background:var(--bg);color:var(--text)}
-header{background:var(--primary);color:#fff;padding:14px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:100}
-.logo-box{display:flex;align-items:center;gap:10px}
-.logo-box img{border-radius:50%;background:#fff}
-.logo{font-size:22px;font-weight:800}
+/* Dannachi Earn - one stylesheet for index.html, privacy.html and terms.html */
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,Arial,Helvetica,sans-serif}
+:root{--bg:#f6f7f9;--card:#fff;--panel:#f9fafb;--text:#222;--muted:#555;--line:#eee;--gold:#d4a017;--input:#fff;--inputline:#ddd}
+body{font-size:14px;line-height:1.5;color:var(--text);background:var(--bg)}
+body.dark{--bg:#0A1931;--card:#13294a;--panel:#0d2140;--text:#fff;--muted:#ccc;--line:#2a3f63;--input:#0d2140;--inputline:#2a3f63}
+a{text-decoration:none;color:inherit}
+
+/* Header */
+header{background:var(--card);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 5%;box-shadow:0 1px 5px rgba(0,0,0,.06);position:sticky;top:0;z-index:10}
+.logo-box{display:flex;align-items:center;gap:10px;cursor:pointer}
+.logo-box img{width:38px;height:38px;border-radius:8px;object-fit:cover;background:#111}
+.logo{font-size:19px;font-weight:800}
 .logo span{color:var(--gold)}
+.logo-box small{font-size:11px;color:var(--muted)}
 .top-btns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.top-btns select,.top-btns button{padding:8px 10px;border-radius:8px;border:none;cursor:pointer}
-.btn{background:var(--primary);color:#fff;padding:12px 20px;border:none;border-radius:10px;cursor:pointer;font-weight:700}
+
+/* Form controls and buttons */
+select,input{width:100%;padding:11px;border:1px solid var(--inputline);border-radius:9px;margin-bottom:10px;font-size:14px;outline:none;background:var(--input);color:var(--text)}
+input:focus,select:focus{border-color:var(--gold)}
+.top-btns select{width:auto;margin:0;padding:8px 12px;font-size:13px;border-radius:8px;cursor:pointer}
+.btn{display:inline-block;font-size:13px;padding:8px 12px;border-radius:8px;border:none;background:#111;color:#fff;font-weight:600;cursor:pointer;text-align:center}
 .btn-gold{background:var(--gold);color:#111}
-.btn-green{background:#16a34a}
-.hero{display:flex;gap:20px;padding:30px 5%;flex-wrap:wrap}
-.hero-left{flex:2;min-width:280px}
-.hero-left h1{font-size:34px;line-height:1.2;margin:12px 0}
-.hero-left p{color:var(--muted);line-height:1.6;margin:10px 0}
-.badge{background:#fff8dd;border:1px solid var(--gold);padding:6px 12px;border-radius:20px;font-size:13px;font-weight:700;color:#111}
-.hero-right{flex:1;min-width:280px}
-.card{background:var(--card);padding:20px;border-radius:14px;box-shadow:0 4px 14px rgba(0,0,0,.08)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;padding:10px 5%}
-.grid .card h2{margin-bottom:8px}
-.grid .card p{color:var(--muted);line-height:1.6;margin-bottom:12px}
-.ad{background:#111;color:#fff;text-align:center;padding:18px;margin:10px 5%;border-radius:12px}
-.contact-box{background:var(--primary);color:#fff;text-align:center;padding:26px;margin:16px 5%;border-radius:14px}
-.contact-box a{display:inline-block;margin:10px 6px;padding:12px 18px;border-radius:10px;font-weight:700;text-decoration:none}
-.contact-btn-white{background:#fff;color:#111}
-.contact-btn-green{background:#25D366;color:#fff}
-footer{background:#0b1e4b;color:#fff;text-align:center;padding:20px;margin-top:20px;font-size:14px}
-.whatsapp-float{position:fixed;bottom:20px;right:20px;background:#25D366;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;text-decoration:none;z-index:200;box-shadow:0 4px 12px rgba(0,0,0,.3)}
-.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:300;overflow:auto}
-.modal-box{background:var(--card);max-width:480px;margin:30px auto;padding:24px;border-radius:14px}
-.modal-box input,.modal-box select{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:8px;background:var(--card);color:var(--text)}
-.faq-item{margin:14px 0;padding:14px;background:var(--bg);border-radius:10px;border-left:4px solid var(--gold)}
-.faq-item b{color:var(--primary)}
-.faq-item p{margin-top:6px;color:var(--muted);line-height:1.6}
-#vpnWarning{font-size:14px}
-@media(max-width:700px){.hero-left h1{font-size:26px}header{justify-content:center}}
+.btn-green{background:#0a9d4d;color:#fff}
+.btn-gray{background:#eee;color:#333}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+
+/* Pages */
+.page{display:none;padding:20px 5%;max-width:1100px;margin:0 auto}
+.page.active{display:block}
+.hero{background:var(--card);border-radius:14px;padding:28px;display:flex;gap:20px;flex-wrap:wrap}
+.hero-left{flex:1;min-width:280px}
+.hero-left .btn{margin:4px 6px 4px 0}
+.badge{background:#fff8dd;color:#222;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:600;display:inline-block}
+.hero-left h1{font-size:28px;line-height:1.25;margin:12px 0;font-weight:800}
+.hero-left p{font-size:14px;color:var(--muted);margin-bottom:12px}
+.hero-right{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;flex:0 0 340px}
+.big{font-size:26px;font-weight:800;margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:16px;margin-bottom:6px}
+.card p{font-size:13.5px;color:var(--muted);margin-bottom:10px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.stat{background:var(--panel);padding:14px;border-radius:10px;flex:1;min-width:140px}
+.stat-gold{background:#fff8dd;color:#222}
+.stat-gold .small{color:#555}
+.refbox{background:#fff8dd;color:#222;padding:10px;border-radius:8px;font-size:12.5px}
+.ad{background:var(--card);border:1px dashed var(--inputline);text-align:center;padding:14px;border-radius:10px;margin:14px 0;font-size:13px;color:var(--muted)}
+.small{font-size:12.5px;color:var(--muted)}
+.soon{display:inline-block;background:#eee;color:#555;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle}
+body.dark .soon{background:#2a3f63;color:#ddd}
+
+/* FAQ */
+.faq-item{border-bottom:1px solid var(--line)}
+.faq-q{padding:14px 0;cursor:pointer;font-weight:600;font-size:14px;display:flex;justify-content:space-between}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .4s ease;font-size:13.5px;color:var(--muted)}
+.faq-a.open{max-height:200px;padding-bottom:14px}
+
+/* Footer */
+footer{background:#111;color:#ccc;text-align:center;padding:22px 5%;margin-top:20px;font-size:13px}
+footer a{color:var(--gold);margin:0 8px}
+
+/* Login page (always a white box on a dark background) */
+#loginPage{background:#111;color:#fff;min-height:80vh;display:none;align-items:center;justify-content:center;padding:20px 5%}
+#loginPage.active{display:flex}
+.login-box{background:#fff;color:#111;width:100%;max-width:400px;padding:24px;border-radius:14px}
+.login-box h2{font-size:20px;margin-bottom:6px}
+.login-box p{font-size:13px;color:#666;margin-bottom:14px}
+.login-box .small{color:#666}
+.login-box input,.login-box select,body.dark .login-box input,body.dark .login-box select{background:#fff;color:#111;border-color:#ddd}
+
+/* Floating WhatsApp button and pop-up message */
+.whatsapp-float{position:fixed;right:16px;bottom:16px;background:#25D366;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;z-index:20}
+.toast{display:none;position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:100;max-width:90%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.toast.error{background:#b3261e}
+
+/* Privacy and Terms pages */
+.legal{max-width:800px;margin:20px auto;padding:0 5%}
+.legal .card{padding:22px}
+.legal h1{font-size:22px;margin-bottom:4px}
+.legal h2{font-size:16px;margin:18px 0 4px}
+.legal p,.legal li{font-size:14px;line-height:1.8;margin-top:8px;color:var(--text)}
+.legal ul{padding-left:20px}
+
+@media(max-width:700px){
+  .hero{flex-direction:column}
+  .hero-right{flex:1}
+  .hero-left h1{font-size:24px}
+}
