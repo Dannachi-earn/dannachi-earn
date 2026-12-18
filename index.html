@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="google-site-verification" content="hyUGFpxPIDnTjCrDtXETAsojUYxy5xu2JHOHyrZxDdQ" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google-site-verification" content="hyUGFpxPIDnTjCrDtXETAsojUYxy5xu2JHOHyrZxDdQ" />
 <title>Dannachi Earn - Earn Rewards Worldwide</title>
 <link rel="icon" href="logo.jpg">
 <link rel="stylesheet" href="style.css">
@@ -24,12 +24,30 @@
 </header>
 
 <div id="homePage" class="page active">
+<section class="card" id="startCard" style="display:none;margin-bottom:14px">
+<div id="welcomeBox" style="display:none;margin-bottom:14px">
+<h2>🎉 Welcome to Dannachi Earn, <span id="wlName"></span>!</h2>
+<p>Here is everything you need to know:</p>
+<ul class="how">
+<li><b>Points:</b> you collect points, and 7,000 pts = $1. Your balance shows in your own currency.</li>
+<li><b>Daily bonus:</b> claim +10 pts once every day.</li>
+<li><b>Profile:</b> fill it in once for +20 pts, so surveys can match you.</li>
+<li><b>Surveys:</b> our partners are coming soon. Your profile and points will be ready.</li>
+<li><b>Referrals:</b> share your link. You earn 50 pts when a friend joins and finishes a survey (when surveys are live).</li>
+<li><b>Cashout:</b> minimum $2. Add your payout details now. Payouts open soon.</li>
+<li><b>Menu:</b> tap ☰ at the top left for your dashboard, PIN lock, password and email verification.</li>
+</ul>
+<button class="btn" onclick="dismissWelcome()">Got it</button>
+</div>
+<h2>✅ Get started <span class="small" id="startProgress"></span></h2>
+<div id="startList"></div>
+</section>
 <section class="hero">
 <div class="hero-left">
 <span class="badge">Early access - survey partners coming soon</span>
 <h1 id="heroTitle">Earn Rewards For Your Opinion, Anywhere In The World</h1>
 <p>Share your opinion and get rewarded. Nigeria, Ghana, Kenya, USA, UK, India or anywhere - join free and be ready when surveys go live.</p>
-<button class="btn" onclick="showPage('loginPage')">Start Earning Now</button>
+<button class="btn" onclick="joinOrDash()">Start Earning Now</button>
 <button class="btn btn-gold" onclick="dailyBonus()">🎁 Daily Bonus +10 pts</button>
 <p class="small" style="margin-top:10px">Free to join - Worldwide - Early access</p>
 </div>
@@ -47,22 +65,25 @@
 <div class="card"><h2>TheoremReach <span class="soon">Coming soon</span></h2><p>Premium surveys for USA, UK and Europe.</p><button class="btn" style="width:100%;background:#7b2ff7" disabled>Coming soon</button></div>
 <div class="card"><h2>Pollfish <span class="soon">Coming soon</span></h2><p>Quick polls of 1-3 minutes.</p><button class="btn" style="width:100%;background:#ff5a00" disabled>Coming soon</button></div>
 <div class="card"><h2>Referral - Earn More</h2><p>Share your link. When a friend joins and completes 1 survey you get 50 pts (starts when surveys go live).</p><button class="btn btn-green" style="width:100%" onclick="copyReferral()">Copy My Referral Link</button></div>
-<div class="card"><h2>3 Steps To Get Paid</h2><p>1. Join Free<br>2. Take surveys (when live)<br>3. Get paid<br>Planned: PayPal, Bank, Airtime, Opay, Gift Card, Crypto</p><button class="btn btn-green" style="width:100%" onclick="showPage('loginPage')">Join Free Now</button></div>
+<div class="card"><h2>3 Steps To Get Paid</h2><p>1. Join Free<br>2. Take surveys (when live)<br>3. Get paid<br>Planned: PayPal, Bank, Airtime, Opay, Gift Card, Crypto</p><button class="btn btn-green" style="width:100%" onclick="joinOrDash()">Join Free Now</button></div>
 </section>
 </div>
 
 <div id="loginPage">
 <div class="login-box">
 <div style="text-align:center;margin-bottom:10px"><img src="logo.jpg" alt="" onerror="this.style.display='none'" style="width:54px;height:54px;border-radius:10px;object-fit:cover"><div style="font-weight:900">DANNACHI <span style="color:#d4a017">EARN</span></div></div>
-<h2>Join Dannachi Earn</h2><p>Create your free account to start collecting points.</p>
+<div class="auth-tabs" id="authTabs"><button id="tabLogin" class="on" onclick="setAuthMode('login')">Log In</button><button id="tabSignup" onclick="setAuthMode('signup')">Sign Up</button></div>
+<h2 id="authTitle">Welcome Back</h2><p id="authSub">Log in to keep earning.</p>
 <input id="fullName" placeholder="Full Name *" autocomplete="name">
 <input id="email" type="email" placeholder="Email Address *" autocomplete="email">
+<input id="password" type="password" placeholder="Password (at least 6 characters) *" autocomplete="current-password">
 <input id="signupAge" type="number" min="1" placeholder="Age *">
 <select id="country"><option>Nigeria</option><option>Ghana</option><option>Kenya</option><option>South Africa</option><option>USA</option><option>United Kingdom</option><option>Canada</option><option>India</option><option>Philippines</option><option>Brazil</option><option>Germany</option><option>France</option><option>Spain</option></select>
 <input id="referralInput" placeholder="Referral Code (Optional)">
-<button class="btn" style="width:100%" onclick="saveUser()">Create Free Account / Log In</button>
-<button class="btn" style="width:100%;margin-top:8px;background:#fff;color:#111;border:1px solid #ddd" onclick="googleLogin()">G Continue with Google</button>
-<p class="small" style="margin-top:10px">Fill in your age and country first, then choose either button. Early access: your points are saved on this device for now.</p>
+<button class="btn" id="authBtn" style="width:100%" onclick="submitAuth()">Log In</button>
+<p class="forgot" id="forgotLink" onclick="forgotPassword()" style="margin-top:8px">Forgot password?</p>
+<button class="btn" id="googleBtn" style="width:100%;margin-top:8px;background:#fff;color:#111;border:1px solid #ddd" onclick="googleLogin()">G Continue with Google</button>
+<p class="small" style="margin-top:10px">New Google users are asked for their age and country after signing in.</p>
 <p onclick="showPage('homePage')" style="text-align:center;margin-top:12px;cursor:pointer;font-size:13px">← Back to Home</p>
 <p class="small" style="text-align:center;margin-top:8px">By joining, you agree to our <a href="terms.html" style="text-decoration:underline">Terms</a> and <a href="privacy.html" style="text-decoration:underline">Privacy Policy</a>.</p>
 </div>
@@ -88,6 +109,25 @@
 <select id="pEducation"><option value="">Education</option><option>Primary</option><option>Secondary</option><option>University</option><option>Postgraduate</option></select>
 <input id="pInterests" placeholder="Interests - e.g. Football, Music, Tech">
 <button class="btn" style="width:100%" onclick="saveProfile()">Save Profile</button></div>
+<div class="card" data-sec="pin" style="margin-top:14px"><h2>🔢 PIN Lock</h2><p class="small" id="pinStatus">No PIN set yet.</p>
+<p class="small">A 4-digit PIN that locks Dannachi Earn on this device when you open the site. It is an extra lock for this device only. It does not replace your password.</p>
+<input id="pinCurrent" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Current PIN">
+<input id="pinNew" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="New 4-digit PIN">
+<input id="pinConfirm" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Confirm new PIN">
+<button class="btn" style="width:100%" onclick="savePin()">Save PIN</button>
+<button class="btn btn-gold" id="pinLockNow" style="width:100%;margin-top:8px" onclick="lockNow()">Lock now</button>
+<button class="btn btn-gray" id="pinRemove" style="width:100%;margin-top:8px" onclick="removePin()">Remove PIN</button></div>
+<div class="card" data-sec="password" style="margin-top:14px"><h2>🔒 Change Password</h2>
+<div id="pwForm"><p class="small">Enter your old password, then choose a new one.</p>
+<input id="pwOld" type="password" autocomplete="current-password" placeholder="Old password">
+<input id="pwNew" type="password" autocomplete="new-password" placeholder="New password (at least 6 characters)">
+<input id="pwNew2" type="password" autocomplete="new-password" placeholder="Repeat new password">
+<button class="btn" style="width:100%" onclick="changePassword()">Change Password</button>
+<p class="small" style="margin-top:10px">Forgot your old password? <span class="link" onclick="resetToSelf()">Email me a reset link</span></p></div>
+<div id="pwGoogle" style="display:none"><p class="small">You signed in with Google, so your password is managed by your Google account. Change it at <a class="link" href="https://myaccount.google.com/security" target="_blank" rel="noopener">myaccount.google.com/security</a>.</p></div></div>
+<div class="card" data-sec="verify" style="margin-top:14px"><h2>✉️ Email Verification <span id="verifyStatus" class="small"></span></h2><p class="small" id="verifyText"></p>
+<button class="btn btn-gold" id="verifySend" style="width:100%" onclick="sendVerify()">Send verification email again</button>
+<button class="btn btn-green" id="verifyCheck" style="width:100%;margin-top:8px" onclick="checkVerified()">I verified - refresh status</button></div>
 </div>
 
 <div style="padding:20px 5%;max-width:1100px;margin:0 auto">
@@ -124,27 +164,36 @@
   </div>
   <div class="menu-group" id="loginGroup">
     <button class="menu-item" onclick="toggleGroup('loginGroup')"><span class="ico">🔑</span><span class="grow">Login Option</span><span class="chev">›</span></button>
-    <div class="submenu"><button class="sub-item" onclick="comingSoon('PIN login')">🔢 <span style="flex:1">Add PIN</span><span class="tag">Soon</span></button></div>
+    <div class="submenu"><button class="sub-item" data-view="pin" onclick="openDash('pin')">🔢 <span>Add PIN</span></button></div>
   </div>
   <div class="menu-group" id="passGroup">
     <button class="menu-item" onclick="toggleGroup('passGroup')"><span class="ico">🔒</span><span class="grow">Change Password</span><span class="chev">›</span></button>
-    <div class="submenu"><button class="sub-item" onclick="comingSoon('Password change')">🔓 <span style="flex:1">Old Password</span><span class="tag">Soon</span></button></div>
+    <div class="submenu"><button class="sub-item" data-view="password" onclick="openDash('password')">🔓 <span>Old Password</span></button></div>
   </div>
-  <button class="menu-item" onclick="comingSoon('Email verification')"><span class="ico">✉️</span><span class="grow">Email Verification</span><span class="tag" id="verifyTag">Pending</span></button>
+  <button class="menu-item" onclick="openDash('verify')"><span class="ico">✉️</span><span class="grow">Email Verification</span><span class="tag" id="verifyTag">Pending</span></button>
   <div class="drawer-spacer"></div>
   <button class="logout-btn" id="drawerLogout" onclick="logout()"><span>↪ Logout</span><span>›</span></button>
   <button class="logout-btn" id="drawerLogin" onclick="closeMenu();showPage('loginPage')" style="display:none"><span>Join Free / Login</span><span>›</span></button>
-  <div class="drawer-foot">Dannachi Earn<br>v1.3.0</div>
+  <div class="drawer-foot">Dannachi Earn<br>v1.4.0</div>
 </aside>
+
+<div class="lock" id="lockScreen"><div class="lock-box"><h2>🔒 Enter your PIN</h2><p>Dannachi Earn is locked on this device.</p>
+<input id="lockPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="----">
+<p id="lockMsg" style="color:#b3261e;min-height:18px"></p>
+<button class="btn" style="width:100%" onclick="tryUnlock()">Unlock</button>
+<p style="margin-top:12px"><span class="link" onclick="forgotPin()">Forgot PIN? Log out</span></p></div></div>
 
 <script src="script.js"></script>
 
-<!-- FIREBASE GOOGLE LOGIN - kept separate from the Monetag code at the top -->
+<!-- FIREBASE LOGIN (Google, email + password, reset, verification) - kept separate from the Monetag code at the top -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithPopup, GoogleAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged,
+         createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail,
+         sendEmailVerification, updateProfile, updatePassword, reauthenticateWithCredential,
+         EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-// If Google login says "API key not valid", copy this whole block again from
+// If login says "API key not valid", copy this whole block again from
 // Firebase Console > Project settings > Your apps > Web app > Config.
 const firebaseConfig = { apiKey: "AIzaSyD0q4OaAb259y2zGODqoLehQrxg_LEWxbo", authDomain: "dannachi-earn.firebaseapp.com", projectId: "dannachi-earn", storageBucket: "dannachi-earn.firebasestorage.app", messagingSenderId: "37582488965", appId: "1:37582488965:web:8bb771faddce55543d70ec", measurementId: "G-503VCQE6SD" };
 
@@ -157,39 +206,60 @@ try {
   initError = e;
   console.error("Firebase setup failed:", e);
 }
+function need() { if (!auth) throw initError || new Error("Firebase is not ready"); return auth; }
 
 function friendlyError(e) {
   const code = (e && e.code) || "";
-  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "Google login was cancelled.";
-  if (code === "auth/popup-blocked") return "Your browser blocked the Google pop-up. Allow pop-ups for this site and try again.";
-  if (code === "auth/unauthorized-domain") return "This website address is not allowed in Firebase yet. Add it under Authentication > Settings > Authorized domains.";
-  if (code === "auth/invalid-api-key" || code === "auth/api-key-not-valid") return "The Firebase API key is not valid. Copy the config again from Firebase Console.";
-  return "Google login failed: " + ((e && e.message) || "unknown error");
+  const map = {
+    "auth/popup-closed-by-user": "Google login was cancelled.",
+    "auth/cancelled-popup-request": "Google login was cancelled.",
+    "auth/popup-blocked": "Your browser blocked the Google pop-up. Allow pop-ups for this site and try again.",
+    "auth/unauthorized-domain": "This website address is not allowed in Firebase yet. Add it under Authentication > Settings > Authorized domains.",
+    "auth/invalid-api-key": "The Firebase API key is not valid. Copy the config again from Firebase Console.",
+    "auth/api-key-not-valid.-please-pass-a-valid-api-key.": "The Firebase API key is not valid. Copy the config again from Firebase Console.",
+    "auth/operation-not-allowed": "Email and password login is not turned on yet. In Firebase Console go to Authentication > Sign-in method and enable Email/Password.",
+    "auth/email-already-in-use": "An account with this email already exists. Tap Log In instead.",
+    "auth/invalid-email": "That email address does not look right.",
+    "auth/weak-password": "Your password is too weak. Use at least 6 characters.",
+    "auth/user-not-found": "No account found with this email. Tap Sign Up to create one.",
+    "auth/wrong-password": "Wrong email or password.",
+    "auth/invalid-credential": "Wrong email or password.",
+    "auth/invalid-login-credentials": "Wrong email or password.",
+    "auth/too-many-requests": "Too many tries. Please wait a few minutes and try again.",
+    "auth/network-request-failed": "No internet connection. Check your network and try again.",
+    "auth/requires-recent-login": "Please log out and log in again, then try once more.",
+    "auth/user-disabled": "This account has been disabled."
+  };
+  return map[code] || ("Something went wrong: " + ((e && e.message) || "unknown error"));
 }
 
-window.googleLogin = async function () {
-  const ac = window.dncReadAgeCountry();   // checks age and country first
-  if (!ac) return;
-  if (!auth) { window.dncToast(friendlyError(initError), true); return; }
-  try {
-    const result = await signInWithPopup(auth, provider);
-    const u = result.user;
-    window.dncSignIn({
-      name: u.displayName || "User",
-      email: u.email,
-      age: ac.age,
-      country: ac.country,
-      referredBy: document.getElementById("referralInput").value.trim()
-    });
-    window.dncToast("Welcome, " + (u.displayName || "User") + "!");
-  } catch (e) {
-    window.dncToast(friendlyError(e), true);
-  }
+window.fb = {
+  err: friendlyError,
+  async google() { const r = await signInWithPopup(need(), provider); return r.user; },
+  async signup(email, pw, name) {
+    const r = await createUserWithEmailAndPassword(need(), email, pw);
+    try { await updateProfile(r.user, { displayName: name }); } catch (e) {}
+    try { await sendEmailVerification(r.user); } catch (e) {}
+    return r.user;
+  },
+  async login(email, pw) { const r = await signInWithEmailAndPassword(need(), email, pw); return r.user; },
+  async reset(email) { await sendPasswordResetEmail(need(), email); },
+  async resend() { const u = need().currentUser; if (!u) throw new Error("Please log in first."); await sendEmailVerification(u); },
+  async refresh() { const u = need().currentUser; if (!u) return false; await u.reload(); return u.emailVerified; },
+  async changePassword(oldPw, newPw) {
+    const u = need().currentUser;
+    if (!u || !u.email) throw new Error("Please log in first.");
+    await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, oldPw));
+    await updatePassword(u, newPw);
+  },
+  verified() { return !!(auth && auth.currentUser && auth.currentUser.emailVerified); },
+  isPasswordUser() { return !!(auth && auth.currentUser && auth.currentUser.providerData.some(function (p) { return p.providerId === "password"; })); },
+  logout() { if (auth) signOut(auth).catch(function () {}); }
 };
 
-window.firebaseLogout = function () {
-  if (auth) signOut(auth).catch(function () {});
-};
+if (auth) {
+  onAuthStateChanged(auth, function (u) { if (window.dncAuthChanged) window.dncAuthChanged(u); });
+}
 </script>
 </body>
 </html>
