@@ -18,8 +18,8 @@
 <select id="langSelect" onchange="changeLang(this.value)"><option value="en">English</option><option value="fr">Francais</option><option value="ha">Hausa</option><option value="yo">Yoruba</option><option value="ig">Igbo</option></select>
 <span id="userName" style="font-size:13px;font-weight:600">Hi, Guest</span>
 <button class="btn" onclick="toggleDark()" style="border-radius:50%;padding:8px 10px" aria-label="Toggle dark mode">🌙</button>
-<button class="btn btn-gold" id="joinBtn" onclick="showPage('loginPage')">Join Free</button>
-<button class="btn" id="loginBtn" onclick="showPage('loginPage')">Login</button>
+<button class="btn btn-gold" id="joinBtn" onclick="openLogin('signup')">Join Free</button>
+<button class="btn" id="loginBtn" onclick="openLogin('login')">Login</button>
 </div>
 </header>
 
@@ -69,8 +69,9 @@
 </section>
 </div>
 
-<div id="loginPage">
+<div id="loginPage" onclick="if(event.target===this)closeLogin()">
 <div class="login-box">
+<button class="login-close" onclick="closeLogin()" aria-label="Close">✕</button>
 <div style="text-align:center;margin-bottom:10px"><img src="logo.jpg" alt="" onerror="this.style.display='none'" style="width:54px;height:54px;border-radius:10px;object-fit:cover"><div style="font-weight:900">DANNACHI <span style="color:#d4a017">EARN</span></div></div>
 <div class="auth-tabs" id="authTabs"><button id="tabLogin" class="on" onclick="setAuthMode('login')">Log In</button><button id="tabSignup" onclick="setAuthMode('signup')">Sign Up</button></div>
 <h2 id="authTitle">Welcome Back</h2><p id="authSub">Log in to keep earning.</p>
@@ -84,7 +85,7 @@
 <p class="forgot" id="forgotLink" onclick="forgotPassword()" style="margin-top:8px">Forgot password?</p>
 <button class="btn" id="googleBtn" style="width:100%;margin-top:8px;background:#fff;color:#111;border:1px solid #ddd" onclick="googleLogin()">G Continue with Google</button>
 <p class="small" style="margin-top:10px">New Google users are asked for their age and country after signing in.</p>
-<p onclick="showPage('homePage')" style="text-align:center;margin-top:12px;cursor:pointer;font-size:13px">← Back to Home</p>
+<p onclick="closeLogin()" style="text-align:center;margin-top:12px;cursor:pointer;font-size:13px">← Back to Home</p>
 <p class="small" style="text-align:center;margin-top:8px">By joining, you agree to our <a href="terms.html" style="text-decoration:underline">Terms</a> and <a href="privacy.html" style="text-decoration:underline">Privacy Policy</a>.</p>
 </div>
 </div>
@@ -143,7 +144,7 @@
 <a class="whatsapp-float" href="https://wa.me/2349160811947?text=Hello%20Dannachi%20Earn" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬</a>
 
 <div class="overlay" id="overlay" onclick="closeMenu()"></div>
-<aside class="drawer" id="drawer" aria-label="Menu">
+<aside class="drawer guest" id="drawer" aria-label="Menu">
   <div class="drawer-top">
     <div class="logo-box" onclick="goHome()"><img src="logo.jpg" alt="" onerror="this.style.display='none'"><div><div class="logo">Dannachi <span>Earn</span></div><small>Work. Earn. Grow.</small></div></div>
     <button class="drawer-close" onclick="closeMenu()" aria-label="Close menu">✕</button>
@@ -154,7 +155,8 @@
     <span class="chev">›</span>
   </div>
   <div class="menu-label">MENU</div>
-  <div class="menu-group open" id="dashGroup">
+  <button class="menu-item" onclick="goHome()"><span class="ico">🏠</span><span class="grow">Home</span></button>
+  <div class="menu-group open member-only" id="dashGroup">
     <button class="menu-item" onclick="toggleGroup('dashGroup')"><span class="ico">▦</span><span class="grow">My Dashboard</span><span class="chev">›</span></button>
     <div class="submenu">
       <button class="sub-item" data-view="overview" onclick="openDash('overview')">📊 <span>Overview</span></button>
@@ -162,19 +164,19 @@
       <button class="sub-item" data-view="cashout" onclick="openDash('cashout')">💵 <span>Cashout</span></button>
     </div>
   </div>
-  <div class="menu-group" id="loginGroup">
+  <div class="menu-group member-only" id="loginGroup">
     <button class="menu-item" onclick="toggleGroup('loginGroup')"><span class="ico">🔑</span><span class="grow">Login Option</span><span class="chev">›</span></button>
     <div class="submenu"><button class="sub-item" data-view="pin" onclick="openDash('pin')">🔢 <span>Add PIN</span></button></div>
   </div>
-  <div class="menu-group" id="passGroup">
+  <div class="menu-group member-only" id="passGroup">
     <button class="menu-item" onclick="toggleGroup('passGroup')"><span class="ico">🔒</span><span class="grow">Change Password</span><span class="chev">›</span></button>
     <div class="submenu"><button class="sub-item" data-view="password" onclick="openDash('password')">🔓 <span>Old Password</span></button></div>
   </div>
-  <button class="menu-item" onclick="openDash('verify')"><span class="ico">✉️</span><span class="grow">Email Verification</span><span class="tag" id="verifyTag">Pending</span></button>
+  <button class="menu-item member-only" onclick="openDash('verify')"><span class="ico">✉️</span><span class="grow">Email Verification</span><span class="tag" id="verifyTag">Pending</span></button>
   <div class="drawer-spacer"></div>
   <button class="logout-btn" id="drawerLogout" onclick="logout()"><span>↪ Logout</span><span>›</span></button>
   <button class="logout-btn" id="drawerLogin" onclick="closeMenu();showPage('loginPage')" style="display:none"><span>Join Free / Login</span><span>›</span></button>
-  <div class="drawer-foot">Dannachi Earn<br>v1.4.0</div>
+  <div class="drawer-foot">Dannachi Earn<br>v1.5.1</div>
 </aside>
 
 <div class="lock" id="lockScreen"><div class="lock-box"><h2>🔒 Enter your PIN</h2><p>Dannachi Earn is locked on this device.</p>
@@ -188,6 +190,7 @@
 <!-- FIREBASE LOGIN (Google, email + password, reset, verification) - kept separate from the Monetag code at the top -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged,
          createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail,
          sendEmailVerification, updateProfile, updatePassword, reauthenticateWithCredential,
@@ -197,11 +200,12 @@ import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChang
 // Firebase Console > Project settings > Your apps > Web app > Config.
 const firebaseConfig = { apiKey: "AIzaSyD0q4OaAb259y2zGODqoLehQrxg_LEWxbo", authDomain: "dannachi-earn.firebaseapp.com", projectId: "dannachi-earn", storageBucket: "dannachi-earn.firebasestorage.app", messagingSenderId: "37582488965", appId: "1:37582488965:web:8bb771faddce55543d70ec", measurementId: "G-503VCQE6SD" };
 
-let auth = null, provider = null, initError = null;
+let auth = null, provider = null, initError = null, dbi = null;
 try {
   const app = initializeApp(firebaseConfig);
   auth = getAuth(app);
   provider = new GoogleAuthProvider();
+  dbi = getFirestore(app);
 } catch (e) {
   initError = e;
   console.error("Firebase setup failed:", e);
@@ -255,6 +259,13 @@ window.fb = {
   verified() { return !!(auth && auth.currentUser && auth.currentUser.emailVerified); },
   isPasswordUser() { return !!(auth && auth.currentUser && auth.currentUser.providerData.some(function (p) { return p.providerId === "password"; })); },
   logout() { if (auth) signOut(auth).catch(function () {}); }
+};
+
+// Each person's account data lives in Firestore: users/{their uid}
+window.cloud = {
+  async load(uid) { const snap = await getDoc(doc(dbi, "users", uid)); return snap.exists() ? snap.data() : null; },
+  async create(uid, obj) { await setDoc(doc(dbi, "users", uid), obj); },
+  async save(uid, obj) { await updateDoc(doc(dbi, "users", uid), obj); }
 };
 
 if (auth) {
