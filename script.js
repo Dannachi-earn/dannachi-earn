@@ -122,17 +122,14 @@ function updateUI() {
     $('referralDisplay').textContent = 'Your Referral Code: ' + data.referral + ' - Share your link with friends!';
     $('joinBtn').style.display = 'none';
     $('loginBtn').style.display = 'none';
-    $('logoutBtn').style.display = 'inline-block';
-    $('dashBtn').style.display = 'inline-block';
   } else {
     $('userName').textContent = 'Hi, Guest';
     $('dashName').textContent = 'My Dashboard';
     $('referralDisplay').textContent = 'Join free to get your referral code.';
     $('joinBtn').style.display = 'inline-block';
     $('loginBtn').style.display = 'inline-block';
-    $('logoutBtn').style.display = 'none';
-    $('dashBtn').style.display = 'none';
   }
+  updateMenu();
 }
 
 // Fill the dashboard forms with what was saved
@@ -154,8 +151,44 @@ function showPage(id) {
   document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('active'); });
   $('loginPage').classList.remove('active');
   $(id).classList.add('active');
+  if (id === 'dashboardPage') applyDashView();
   window.scrollTo(0, 0);
 }
+
+// ---- Slide-out menu ----
+let dashView = 'overview';
+function applyDashView() {
+  document.querySelectorAll('#dashboardPage [data-sec]').forEach(function (el) {
+    el.style.display = el.getAttribute('data-sec') === dashView ? '' : 'none';
+  });
+  document.querySelectorAll('.sub-item[data-view]').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-view') === dashView);
+  });
+}
+function openMenu() { $('drawer').classList.add('open'); $('overlay').classList.add('show'); }
+function closeMenu() { $('drawer').classList.remove('open'); $('overlay').classList.remove('show'); }
+function toggleGroup(id) { $(id).classList.toggle('open'); }
+function openDash(view) {
+  dashView = view || 'overview';
+  closeMenu();
+  showPage('dashboardPage');
+  if (user) applyDashView();
+}
+function goHome() { closeMenu(); showPage('homePage'); }
+function menuUser() { if (user) openDash('profile'); else { closeMenu(); showPage('loginPage'); } }
+function comingSoon(what) {
+  toast(what + ' is coming soon. It needs secure accounts, which come with the database upgrade.');
+}
+function updateMenu() {
+  const name = user ? user.name : 'Guest User';
+  $('menuName').textContent = name;
+  $('menuEmail').textContent = user ? user.email : 'Join free to get started';
+  $('menuAvatar').textContent = name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+  $('drawerLogout').style.display = user ? 'flex' : 'none';
+  $('drawerLogin').style.display = user ? 'none' : 'flex';
+  $('verifyTag').textContent = user ? 'Pending' : 'Login first';
+}
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
 
 function toggleDark() {
   document.body.classList.toggle('dark');
@@ -195,6 +228,7 @@ function signIn(p) {
   }
   fillForms();
   updateUI();
+  dashView = 'overview';
   showPage('dashboardPage');
 }
 
@@ -210,6 +244,7 @@ function saveUser() {
 }
 
 function logout() {
+  closeMenu();
   user = null;
   data = null;
   try { localStorage.removeItem('dnc_user'); } catch (e) {}
@@ -324,3 +359,12 @@ updateUI();
 window.dncReadAgeCountry = readAgeCountry;
 window.dncSignIn = signIn;
 window.dncToast = toast;
+
+// Fallback so the Google button still gives a clear message if Firebase could not load.
+// index.html replaces this with the real Google login when Firebase loads.
+if (!window.googleLogin) {
+  window.googleLogin = function () {
+    if (!readAgeCountry()) return;
+    toast('Google login could not load. Check your internet connection or use the email form.', true);
+  };
+}
