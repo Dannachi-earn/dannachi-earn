@@ -117,3 +117,27 @@ body.dark .tag{background:#2a3f63;color:#ddd}
 .logout-btn{width:100%;background:#111;color:#fff;border:none;border-radius:12px;padding:14px;font-size:14.5px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;margin-bottom:14px}
 body.dark .logout-btn{background:#000;border:1px solid var(--line)}
 .drawer-foot{text-align:center;font-size:12px;color:var(--muted)}
+
+/* Login tabs, PIN lock screen, verified tag */
+.auth-tabs{display:flex;gap:6px;margin-bottom:14px}
+.auth-tabs button{flex:1;padding:9px;border-radius:9px;border:1px solid #ddd;background:#fff;color:#111;font-weight:600;font-size:13px;cursor:pointer}
+.auth-tabs button.on{background:#111;color:#fff;border-color:#111}
+.forgot{display:none;text-align:right;font-size:12.5px;color:#0b57d0;cursor:pointer;margin:-2px 0 10px;text-decoration:underline}
+.tag.ok{background:#d8f5e3;color:#0a6b35}
+.lock{display:none;position:fixed;inset:0;background:#0A1931;z-index:400;align-items:center;justify-content:center;padding:20px}
+.lock-box{background:#fff;color:#111;width:100%;max-width:340px;border-radius:14px;padding:24px;text-align:center}
+.lock-box h2{margin-bottom:6px}
+.lock-box p{font-size:13px;color:#666;margin-bottom:12px}
+.lock-box input{text-align:center;letter-spacing:.4em;font-size:20px}
+.toast{z-index:500}
+.link{color:#0b57d0;text-decoration:underline;cursor:pointer}
+
+/* Get-started checklist */
+.how{padding-left:20px;margin-bottom:12px}
+.how li{font-size:13.5px;line-height:1.6;margin-bottom:4px;color:var(--text)}
+.start-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.start-item:last-child{border-bottom:none}
+.start-item .lbl{font-size:14px}
+.start-item .lbl small{display:block;color:var(--muted);font-size:12px}
+.start-item.done .lbl{text-decoration:line-through;color:var(--muted)}
+.btn-sm{padding:7px 12px;font-size:12.5px;white-space:nowrap}
