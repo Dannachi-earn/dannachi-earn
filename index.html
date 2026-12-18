@@ -11,6 +11,7 @@
 </head>
 <body>
 <header>
+<button class="btn menu-btn" onclick="openMenu()" aria-label="Open menu">☰</button>
 <div class="logo-box" onclick="showPage('homePage')"><img src="logo.jpg" alt="Dannachi logo" onerror="this.style.display='none';document.getElementById('logoFallback').style.display='block'"><span id="logoFallback" style="display:none;font-weight:900;font-size:18px">DANNACHI</span><div><div class="logo">Dannachi <span>Earn</span></div><small>Earn Worldwide</small></div></div>
 <div class="top-btns">
 <select id="langSelect" onchange="changeLang(this.value)"><option value="en">English</option><option value="fr">Francais</option><option value="ha">Hausa</option><option value="yo">Yoruba</option><option value="ig">Igbo</option></select>
@@ -18,8 +19,6 @@
 <button class="btn" onclick="toggleDark()" style="border-radius:50%;padding:8px 10px" aria-label="Toggle dark mode">🌙</button>
 <button class="btn btn-gold" id="joinBtn" onclick="showPage('loginPage')">Join Free</button>
 <button class="btn" id="loginBtn" onclick="showPage('loginPage')">Login</button>
-<button class="btn btn-gray" id="logoutBtn" onclick="logout()" style="display:none">Logout</button>
-<button class="btn" id="dashBtn" onclick="showPage('dashboardPage')" style="display:none">My Dashboard</button>
 </div>
 </header>
 
@@ -37,7 +36,7 @@
 <h3>Your Dashboard</h3><p class="small">Points Balance</p><div class="big" id="pointsDisplay">0 pts</div><p class="small" id="moneyDisplay">Approx ₦0.00 = $0.00</p><p class="small">Surveys Done: <b id="doneCount">0</b></p><p class="small">Total Earned: <b id="earnedDisplay">₦0.00 = $0.00</b></p>
 <div class="refbox" id="referralDisplay">Join free to get your referral code.</div>
 <button class="btn" style="width:100%;margin-top:8px" onclick="copyReferral()">Copy Referral Link</button>
-<button class="btn btn-green" style="width:100%;margin-top:8px" onclick="showPage('dashboardPage')">Go To Dashboard</button>
+<button class="btn btn-green" style="width:100%;margin-top:8px" onclick="openDash('overview')">Go To Dashboard</button>
 </div>
 </section>
 <div class="ad"><b>ADVERTISE HERE</b><br><small>Contact: support@dannachiearn.com</small></div>
@@ -69,19 +68,19 @@
 </div>
 
 <div id="dashboardPage" class="page">
-<div class="card"><h2>👋 <span id="dashName">My Dashboard</span></h2><p class="small">This is your private dashboard. Only you can see this.</p>
+<div class="card" data-sec="overview"><h2>👋 <span id="dashName">My Dashboard</span></h2><p class="small">This is your private dashboard. Only you can see this.</p>
 <div class="stats">
 <div class="stat"><div class="small">Points</div><div class="big" id="dashPoints">0 pts</div></div>
 <div class="stat stat-gold"><div class="small">Balance</div><div class="big" id="dashMoney">₦0.00 = $0.00</div><div class="small" id="dashCountry">Country: Nigeria</div></div>
 </div>
 <button class="btn btn-gold" style="width:100%" onclick="dailyBonus()">Claim Daily Bonus +10 pts</button><p id="bonusMsg" class="small" style="margin-top:8px"></p></div>
-<div class="card" style="margin-top:14px"><h2>💳 Payment Method</h2><p class="small">Choose how you want to be paid. Payouts are not open yet - you can save your details now.</p>
+<div class="card" data-sec="cashout" style="margin-top:14px"><h2>💳 Cashout - Payment Method</h2><p class="small">Choose how you want to be paid. Payouts are not open yet - you can save your details now.</p>
 <select id="payout"><option>PayPal</option><option>Bank Transfer</option><option>Opay</option><option>Palmpay</option><option>Airtime</option><option>Gift Card</option><option>Crypto</option></select>
 <input id="payoutAccount" placeholder="Payout Account - PayPal Email / Bank Account / Opay Number">
 <select id="bankSelect"><option>Select Your Bank</option><option>Access Bank</option><option>GTBank</option><option>First Bank</option><option>UBA</option><option>Opay Digital</option><option>Palmpay</option><option>Moniepoint</option><option>Other Bank</option></select>
 <p class="small">Minimum withdrawal: <b id="minWithdrawText">14,000 pts = ₦3,000.00 = $2.00</b>. 100 pts = <span id="hundredText">₦21.43 = $0.01</span></p>
 <button class="btn btn-green" style="width:100%;margin-top:8px" onclick="redeem()">Save &amp; Redeem Points</button><p id="redeemMsg" class="small" style="margin-top:8px"></p></div>
-<div class="card" style="margin-top:14px"><h2>📝 Complete Profile</h2><p class="small">Answer honestly so surveys match you. First time saving gives +20 pts.</p>
+<div class="card" data-sec="profile" style="margin-top:14px"><h2>📝 Profile</h2><p class="small">Answer honestly so surveys match you. First time saving gives +20 pts.</p>
 <input id="pAge" type="number" placeholder="Age">
 <select id="pGender"><option value="">Gender</option><option>Male</option><option>Female</option><option>Other</option></select>
 <select id="pJob"><option value="">Job / Occupation</option><option>Student</option><option>Employed</option><option>Self-Employed</option><option>Unemployed</option><option>Business Owner</option></select>
@@ -101,6 +100,41 @@
 
 <footer><img src="logo.jpg" alt="" onerror="this.style.display='none'" style="width:32px;height:32px;border-radius:6px;vertical-align:middle"><br><a href="privacy.html">Privacy Policy</a> | <a href="terms.html">Terms</a> | <a href="mailto:support@dannachiearn.com">Help</a> | <a href="mailto:support@dannachiearn.com">Contact</a><br><br>© 2026 Dannachi Earn - DNC</footer>
 <a class="whatsapp-float" href="https://wa.me/2349160811947?text=Hello%20Dannachi%20Earn" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">💬</a>
+
+<div class="overlay" id="overlay" onclick="closeMenu()"></div>
+<aside class="drawer" id="drawer" aria-label="Menu">
+  <div class="drawer-top">
+    <div class="logo-box" onclick="goHome()"><img src="logo.jpg" alt="" onerror="this.style.display='none'"><div><div class="logo">Dannachi <span>Earn</span></div><small>Work. Earn. Grow.</small></div></div>
+    <button class="drawer-close" onclick="closeMenu()" aria-label="Close menu">✕</button>
+  </div>
+  <div class="user-card" onclick="menuUser()">
+    <div class="avatar" id="menuAvatar">GU</div>
+    <div class="grow" style="flex:1;min-width:0"><div class="small">Welcome back</div><b id="menuName">Guest User</b><div class="small" id="menuEmail" style="overflow:hidden;text-overflow:ellipsis">Join free to get started</div></div>
+    <span class="chev">›</span>
+  </div>
+  <div class="menu-label">MENU</div>
+  <div class="menu-group open" id="dashGroup">
+    <button class="menu-item" onclick="toggleGroup('dashGroup')"><span class="ico">▦</span><span class="grow">My Dashboard</span><span class="chev">›</span></button>
+    <div class="submenu">
+      <button class="sub-item" data-view="overview" onclick="openDash('overview')">📊 <span>Overview</span></button>
+      <button class="sub-item" data-view="profile" onclick="openDash('profile')">👤 <span>Profile</span></button>
+      <button class="sub-item" data-view="cashout" onclick="openDash('cashout')">💵 <span>Cashout</span></button>
+    </div>
+  </div>
+  <div class="menu-group" id="loginGroup">
+    <button class="menu-item" onclick="toggleGroup('loginGroup')"><span class="ico">🔑</span><span class="grow">Login Option</span><span class="chev">›</span></button>
+    <div class="submenu"><button class="sub-item" onclick="comingSoon('PIN login')">🔢 <span style="flex:1">Add PIN</span><span class="tag">Soon</span></button></div>
+  </div>
+  <div class="menu-group" id="passGroup">
+    <button class="menu-item" onclick="toggleGroup('passGroup')"><span class="ico">🔒</span><span class="grow">Change Password</span><span class="chev">›</span></button>
+    <div class="submenu"><button class="sub-item" onclick="comingSoon('Password change')">🔓 <span style="flex:1">Old Password</span><span class="tag">Soon</span></button></div>
+  </div>
+  <button class="menu-item" onclick="comingSoon('Email verification')"><span class="ico">✉️</span><span class="grow">Email Verification</span><span class="tag" id="verifyTag">Pending</span></button>
+  <div class="drawer-spacer"></div>
+  <button class="logout-btn" id="drawerLogout" onclick="logout()"><span>↪ Logout</span><span>›</span></button>
+  <button class="logout-btn" id="drawerLogin" onclick="closeMenu();showPage('loginPage')" style="display:none"><span>Join Free / Login</span><span>›</span></button>
+  <div class="drawer-foot">Dannachi Earn<br>v1.3.0</div>
+</aside>
 
 <script src="script.js"></script>
 
