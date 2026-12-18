@@ -70,7 +70,7 @@ footer a{color:var(--gold);margin:0 8px}
 
 /* Floating WhatsApp button and pop-up message */
 .whatsapp-float{position:fixed;right:16px;bottom:16px;background:#25D366;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;z-index:20}
-.toast{display:none;position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:100;max-width:90%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.toast{display:none;position:fixed;left:50%;top:76px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:100;max-width:90%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .toast.error{background:#b3261e}
 
 /* Privacy and Terms pages */
@@ -86,3 +86,34 @@ footer a{color:var(--gold);margin:0 8px}
   .hero-right{flex:1}
   .hero-left h1{font-size:24px}
 }
+
+/* Slide-out menu */
+.menu-btn{background:var(--panel);color:var(--text);border:1px solid var(--line);font-size:18px;line-height:1;padding:8px 11px}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60}
+.overlay.show{display:block}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:320px;max-width:88%;background:var(--card);color:var(--text);z-index:70;transform:translateX(-105%);transition:transform .25s ease;display:flex;flex-direction:column;padding:16px;overflow-y:auto;box-shadow:4px 0 24px rgba(0,0,0,.25)}
+.drawer.open{transform:translateX(0)}
+.drawer-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.drawer-close{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px;cursor:pointer}
+.user-card{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:16px;cursor:pointer}
+.avatar{width:44px;height:44px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:0 0 44px}
+.user-card .small{margin:0}
+.user-card b{display:block;font-size:15px}
+.menu-label{font-size:11px;letter-spacing:.12em;color:var(--muted);margin:4px 0 8px}
+.menu-item{display:flex;align-items:center;gap:12px;width:100%;padding:12px 8px;background:none;border:none;color:var(--text);font-size:14.5px;font-weight:600;cursor:pointer;text-align:left;border-radius:10px}
+.menu-item:hover{background:var(--panel)}
+.menu-item .ico{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex:0 0 34px}
+.menu-item .grow{flex:1}
+.chev{font-size:12px;color:var(--muted);transition:transform .2s}
+.menu-group.open>.menu-item .chev{transform:rotate(90deg)}
+.submenu{display:none;margin:2px 0 6px 25px;padding-left:12px;border-left:1px dotted var(--inputline)}
+.menu-group.open>.submenu{display:block}
+.sub-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px 10px;background:none;border:none;color:var(--text);font-size:14px;cursor:pointer;text-align:left;border-radius:10px}
+.sub-item:hover,.sub-item.active{background:var(--panel)}
+.sub-item.active{font-weight:700}
+.tag{font-size:11px;font-weight:600;background:#eee;color:#555;border-radius:10px;padding:2px 8px}
+body.dark .tag{background:#2a3f63;color:#ddd}
+.drawer-spacer{flex:1;min-height:20px}
+.logout-btn{width:100%;background:#111;color:#fff;border:none;border-radius:12px;padding:14px;font-size:14.5px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;margin-bottom:14px}
+body.dark .logout-btn{background:#000;border:1px solid var(--line)}
+.drawer-foot{text-align:center;font-size:12px;color:var(--muted)}
