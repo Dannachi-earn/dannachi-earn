@@ -83,19 +83,66 @@ function makeCode(name) {
   return 'DNC-' + letters + '-' + Math.floor(1000 + Math.random() * 9000);
 }
 function newData(name) {
-  return {points: 0, done: 0, lastBonus: '', profile: null, profileBonus: false,
+  return {points: 0, done: 0, lastBonusDay: -1, profile: null, profileBonus: false,
           referral: makeCode(name), referredBy: '', payout: 'PayPal', account: '', bank: '',
           welcomed: false, shared: false};
 }
 function dataKey() { return 'dnc_data_' + user.email.toLowerCase(); }
-function saveData() {
+
+// Cloud (Firestore) holds the real copy. The browser keeps a quick copy for fast loading.
+let cloudOK = false;
+function utcDay() { return Math.floor(Date.now() / 86400000); }
+function toDoc() {
+  return {name: user.name, email: user.email, age: user.age, country: user.country,
+          points: data.points, done: data.done, lastBonusDay: data.lastBonusDay,
+          profile: data.profile || null, profileBonus: !!data.profileBonus,
+          referral: data.referral, referredBy: data.referredBy || '',
+          payout: data.payout || 'PayPal', account: data.account || '', bank: data.bank || '',
+          welcomed: !!data.welcomed, shared: !!data.shared};
+}
+function fromDoc(d) {
+  return {points: d.points || 0, done: d.done || 0,
+          lastBonusDay: typeof d.lastBonusDay === 'number' ? d.lastBonusDay : -1,
+          profile: d.profile || null, profileBonus: !!d.profileBonus,
+          referral: d.referral || makeCode(d.name), referredBy: d.referredBy || '',
+          payout: d.payout || 'PayPal', account: d.account || '', bank: d.bank || '',
+          welcomed: !!d.welcomed, shared: !!d.shared};
+}
+function saveLocal() {
   if (!user || !data) return;
   try { localStorage.setItem(dataKey(), JSON.stringify(data)); } catch (e) {}
 }
-function loadData() {
+async function pushCloud() {
+  if (!cloudOK || !window.cloud || !user) return;
+  await window.cloud.save(user.uid, toDoc());
+}
+// Saves here and in the cloud without waiting (for small things like "welcome read")
+function saveData() {
+  saveLocal();
+  pushCloud().catch(function (e) { console.warn('Cloud save failed', e); });
+}
+// Saves and waits. If the cloud refuses, the change is undone (used for points)
+async function persist(backup) {
+  try {
+    await pushCloud();
+    saveLocal();
+    return true;
+  } catch (e) {
+    console.warn('Cloud save failed', e);
+    data = backup;
+    updateUI();
+    fillForms();
+    const code = (e && e.code) || '';
+    if (code === 'permission-denied') toast('Could not save. Check that your phone date and time are correct, then try again.', true);
+    else toast('Could not save. Check your internet connection and try again.', true);
+    return false;
+  }
+}
+function loadLocalData() {
   if (!user) { data = null; return; }
   data = readJSON(dataKey(), null);
-  if (!data) { data = newData(user.name); saveData(); }
+  if (data && typeof data.lastBonusDay !== 'number') data.lastBonusDay = -1;
+  if (!data) { data = newData(user.name); saveLocal(); }
 }
 
 // ---- Money display ----
@@ -153,10 +200,18 @@ function fillForms() {
 }
 
 // ---- Pages ----
+// The home page is the base. The login window opens on top of it and closes back to it.
+function openLogin(mode) {
+  closeMenu();
+  if (mode && authMode !== 'finish') setAuthMode(mode);
+  $('loginPage').classList.add('active');
+}
+function closeLogin() { $('loginPage').classList.remove('active'); }
 function showPage(id) {
-  if (id === 'dashboardPage' && !user) { id = 'loginPage'; }
+  if (id === 'loginPage') { openLogin(); return; }
+  if (id === 'dashboardPage' && !user) { openLogin(); return; }
+  closeLogin();
   document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('active'); });
-  $('loginPage').classList.remove('active');
   $(id).classList.add('active');
   if (id === 'dashboardPage') applyDashView();
   window.scrollTo(0, 0);
@@ -183,9 +238,9 @@ function openDash(view) {
   closeMenu();
   showPage('dashboardPage');
 }
-function joinOrDash() { if (user) openDash('overview'); else { setAuthMode('signup'); showPage('loginPage'); } }
+function joinOrDash() { if (user) openDash('overview'); else openLogin('signup'); }
 function goHome() { closeMenu(); showPage('homePage'); }
-function menuUser() { if (user) openDash('profile'); else { closeMenu(); showPage('loginPage'); } }
+function menuUser() { if (user) openDash('profile'); else openLogin('login'); }
 function emailVerified() { return !!(window.fb && window.fb.verified()); }
 function updateMenu() {
   const name = user ? user.name : 'Guest User';
@@ -194,13 +249,14 @@ function updateMenu() {
   $('menuAvatar').textContent = name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
   $('drawerLogout').style.display = user ? 'flex' : 'none';
   $('drawerLogin').style.display = user ? 'none' : 'flex';
+  $('drawer').classList.toggle('guest', !user);
   const tag = $('verifyTag');
   const ok = !!user && emailVerified();
   tag.textContent = user ? (ok ? 'Verified' : 'Pending') : 'Login first';
   tag.classList.toggle('ok', ok);
   renderStart();
 }
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeMenu(); closeLogin(); } });
 
 function toggleDark() {
   document.body.classList.toggle('dark');
@@ -272,50 +328,74 @@ function readAgeCountry() {
   return {age: age, country: country};
 }
 
-function signIn(p) {
-  user = {name: p.name, email: p.email, age: p.age, country: p.country, uid: p.uid};
-  writeJSON('dnc_user', user);
-  writeJSON('dnc_acct_' + p.email.toLowerCase(), {name: p.name, age: p.age, country: p.country});
-  loadData();
-  if (p.referredBy && !data.referredBy) {
-    data.referredBy = p.referredBy.slice(0, 40);
-    saveData();
+// Puts a signed-in person into the site, loading (or creating) their cloud record.
+// info: {name, age, country, referredBy} - needed only if they have no cloud record yet
+async function enter(uid, email, info, pre) {
+  let doc = pre ? pre.doc : null;
+  cloudOK = pre ? pre.ok : false;
+  if (!pre && window.cloud) {
+    try { doc = await window.cloud.load(uid); cloudOK = true; } catch (e) { console.warn('Cloud load failed', e); }
   }
+  if (doc) {
+    user = {name: doc.name || info.name, email: email, age: doc.age, country: doc.country, uid: uid};
+    data = fromDoc(doc);
+  } else {
+    user = {name: info.name, email: email, age: info.age, country: info.country, uid: uid};
+    const cached = cloudOK ? null : readJSON('dnc_data_' + email.toLowerCase(), null);
+    data = cached || newData(info.name);
+    if (typeof data.lastBonusDay !== 'number') data.lastBonusDay = -1;
+    if (info.referredBy && !data.referredBy) data.referredBy = info.referredBy.slice(0, 40);
+    if (cloudOK) {
+      try { await window.cloud.create(uid, toDoc()); }
+      catch (e) { console.warn('Cloud create failed', e); cloudOK = false; }
+    }
+  }
+  writeJSON('dnc_user', user);
+  writeJSON('dnc_acct_' + email.toLowerCase(), {name: user.name, age: user.age, country: user.country});
+  saveLocal();
   fillForms();
   dashView = 'overview';
   updateUI();
   showPage('homePage');
+  if (!cloudOK) toast('Warning: the database is not connected, so your points are saved on this device only.', true);
 }
 
 // After Firebase says the password / Google account is right
-function afterAuth(u) {
+async function afterAuth(u) {
   const email = u.email;
-  const acct = readJSON('dnc_acct_' + email.toLowerCase(), null);
-  if (acct && acct.age && acct.country) {
-    signIn({name: acct.name || u.displayName || email.split('@')[0], email: email,
-            age: acct.age, country: acct.country, uid: u.uid});
-    toast('Welcome back, ' + user.name + '!');
+  let pre = {doc: null, ok: false};
+  if (window.cloud) {
+    try { pre = {doc: await window.cloud.load(u.uid), ok: true}; } catch (e) { console.warn('Cloud load failed', e); }
+  }
+  const local = readJSON('dnc_acct_' + email.toLowerCase(), null);
+  const name = (pre.doc && pre.doc.name) || (local && local.name) || u.displayName || email.split('@')[0];
+  if (pre.doc || (local && local.age && local.country)) {
+    await enter(u.uid, email, {name: name, age: local && local.age, country: local && local.country}, pre);
+    if (user && cloudOK) toast('Welcome back, ' + user.name + '!');
   } else {
-    pendingAuth = {name: u.displayName || email.split('@')[0], email: email, uid: u.uid};
+    pendingAuth = {name: name, email: email, uid: u.uid, pre: pre};
     setAuthMode('finish');
-    showPage('loginPage');
+    openLogin();
     toast('Welcome! Please enter your age and country to finish.');
   }
 }
 
-function finishAuth() {
+async function finishAuth() {
   if (!pendingAuth) { setAuthMode('login'); return; }
   const ac = readAgeCountry();
   if (!ac) return;
-  signIn({name: pendingAuth.name, email: pendingAuth.email, uid: pendingAuth.uid,
-          age: ac.age, country: ac.country, referredBy: $('referralInput').value.trim()});
+  const pa = pendingAuth;
+  setBusy(true);
+  await enter(pa.uid, pa.email, {name: pa.name, age: ac.age, country: ac.country,
+                                 referredBy: $('referralInput').value.trim()}, pa.pre);
+  setBusy(false);
   pendingAuth = null;
   toast('Welcome, ' + user.name + '!');
 }
 
 async function submitAuth() {
   if (authBusy) return;
-  if (authMode === 'finish') { finishAuth(); return; }
+  if (authMode === 'finish') { await finishAuth(); return; }
   const email = $('email').value.trim();
   const pw = $('password').value;
   if (!EMAIL_RE.test(email)) { toast('Please enter a valid email address.', true); return; }
@@ -331,8 +411,8 @@ async function submitAuth() {
     setBusy(true);
     try {
       const u = await window.fb.signup(email, pw, name);
-      signIn({name: name, email: email, age: ac.age, country: ac.country, uid: u.uid,
-              referredBy: $('referralInput').value.trim()});
+      await enter(u.uid, email, {name: name, age: ac.age, country: ac.country,
+                                 referredBy: $('referralInput').value.trim()});
       $('password').value = '';
       toast('Account created! We sent a verification link to ' + email + '.');
     } catch (e) {
@@ -344,7 +424,7 @@ async function submitAuth() {
     try {
       const u = await window.fb.login(email, pw);
       $('password').value = '';
-      afterAuth(u);
+      await afterAuth(u);
     } catch (e) {
       toast(window.fb.err(e), true);
     }
@@ -357,7 +437,7 @@ async function googleLogin() {
   setBusy(true);
   try {
     const u = await window.fb.google();
-    afterAuth(u);
+    await afterAuth(u);
   } catch (e) {
     toast(window.fb.err(e), true);
   }
@@ -381,6 +461,7 @@ function logout() {
   user = null;
   data = null;
   pendingAuth = null;
+  cloudOK = false;
   try { localStorage.removeItem('dnc_user'); } catch (e) {}
   if (window.fb) window.fb.logout();
   $('lockScreen').style.display = 'none';
@@ -403,6 +484,17 @@ window.dncAuthChanged = function (u) {
   }
   updateUI();
   if (dashView === 'verify' && user) renderVerify();
+  // The session came back (page reopened): load the latest data from the cloud
+  if (u && user && window.cloud && user.uid === u.uid) {
+    window.cloud.load(u.uid).then(function (doc) {
+      if (!doc || !user) return;
+      cloudOK = true;
+      data = fromDoc(doc);
+      saveLocal();
+      fillForms();
+      updateUI();
+    }).catch(function (e) { console.warn('Cloud load failed', e); });
+  }
 };
 
 // ---- Email verification ----
@@ -542,10 +634,10 @@ function forgotPin() {
 
 // ---- Welcome guide and "Get started" checklist (shown on Home after login) ----
 function startItems() {
-  const today = new Date().toDateString();
+  const today = utcDay();
   return [
     {id: 'profile', label: 'Complete your profile', hint: 'Earn +20 pts and match better surveys', done: !!data.profile},
-    {id: 'bonus', label: 'Claim today\'s daily bonus', hint: '+10 pts every day', done: data.lastBonus === today},
+    {id: 'bonus', label: 'Claim today\'s daily bonus', hint: '+10 pts every day', done: data.lastBonusDay === today},
     {id: 'verify', label: 'Verify your email', hint: 'Keeps your account safe', done: emailVerified()},
     {id: 'payout', label: 'Add your payout details', hint: 'So you are ready when payouts open', done: !!data.account},
     {id: 'pin', label: 'Set a PIN lock (optional)', hint: 'Locks the site on this device', done: hasPin()},
@@ -585,27 +677,28 @@ function dismissWelcome() {
 }
 
 // ---- Earning ----
-function dailyBonus() {
+async function dailyBonus() {
   if (!user) {
     toast('Join free or log in to claim your daily bonus.', true);
     showPage('loginPage');
     return;
   }
-  const today = new Date().toDateString();
-  if (data.lastBonus === today) {
+  const today = utcDay();
+  if (data.lastBonusDay >= today) {
     $('bonusMsg').textContent = 'You already claimed today. Come back tomorrow!';
     toast('You already claimed your bonus today. Come back tomorrow!', true);
     return;
   }
-  data.lastBonus = today;
+  const backup = JSON.parse(JSON.stringify(data));
+  data.lastBonusDay = today;
   data.points += DAILY_BONUS;
-  saveData();
+  if (!(await persist(backup))) return;
   updateUI();
   $('bonusMsg').textContent = '+' + DAILY_BONUS + ' pts added! Come back tomorrow.';
   toast('You got +' + DAILY_BONUS + ' pts!');
 }
 
-function saveProfile() {
+async function saveProfile() {
   if (!user) { showPage('loginPage'); return; }
   const p = {
     age: $('pAge').value,
@@ -615,6 +708,7 @@ function saveProfile() {
     interests: $('pInterests').value.trim()
   };
   if (!p.age || !p.gender) { toast('Please fill Age and Gender.', true); return; }
+  const backup = JSON.parse(JSON.stringify(data));
   data.profile = p;
   let extra = '';
   if (!data.profileBonus) {
@@ -622,7 +716,7 @@ function saveProfile() {
     data.points += PROFILE_BONUS;
     extra = ' +' + PROFILE_BONUS + ' pts bonus!';
   }
-  saveData();
+  if (!(await persist(backup))) return;
   updateUI();
   toast('Profile saved!' + extra);
 }
@@ -681,7 +775,7 @@ if (refParam) {
 }
 $('referralInput').value = localStorage.getItem('dnc_ref') || '';
 
-loadData();
+loadLocalData();
 fillForms();
 setAuthMode('login');
 updateUI();
