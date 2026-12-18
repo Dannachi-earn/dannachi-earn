@@ -1,7 +1,7 @@
 // Dannachi Earn - main script (loaded by index.html)
 
 // ---- Settings: change numbers here and they update everywhere on the site ----
-const POINTS_PER_USD = 7000;   // 7,000 pts = $1 (about the same as the old 500 pts = $0.07)
+const POINTS_PER_USD = 7000;   // 7,000 pts = $1
 const MIN_WITHDRAW_USD = 2;    // must match the Terms page
 const MIN_WITHDRAW_PTS = MIN_WITHDRAW_USD * POINTS_PER_USD;
 const DAILY_BONUS = 10;
@@ -51,6 +51,9 @@ function readJSON(key, fallback) {
     return fallback;
   }
 }
+function writeJSON(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+}
 
 let toastTimer;
 function toast(text, isError) {
@@ -64,12 +67,15 @@ function toast(text, isError) {
   t.textContent = text;
   t.style.display = 'block';
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { t.style.display = 'none'; }, 4500);
+  toastTimer = setTimeout(function () { t.style.display = 'none'; }, 5000);
 }
+
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 // ---- User and saved data (kept per email, on this device) ----
 let user = readJSON('dnc_user', null);
-if (user && !user.email) user = null;
+// Old sign-ins from before real accounts existed have no uid: they must log in again.
+if (user && (!user.email || !user.uid)) user = null;
 let data = null;
 
 function makeCode(name) {
@@ -78,7 +84,8 @@ function makeCode(name) {
 }
 function newData(name) {
   return {points: 0, done: 0, lastBonus: '', profile: null, profileBonus: false,
-          referral: makeCode(name), referredBy: '', payout: 'PayPal', account: '', bank: ''};
+          referral: makeCode(name), referredBy: '', payout: 'PayPal', account: '', bank: '',
+          welcomed: false, shared: false};
 }
 function dataKey() { return 'dnc_data_' + user.email.toLowerCase(); }
 function saveData() {
@@ -147,7 +154,7 @@ function fillForms() {
 
 // ---- Pages ----
 function showPage(id) {
-  if (id === 'dashboardPage' && !user) id = 'loginPage';
+  if (id === 'dashboardPage' && !user) { id = 'loginPage'; }
   document.querySelectorAll('.page').forEach(function (p) { p.classList.remove('active'); });
   $('loginPage').classList.remove('active');
   $(id).classList.add('active');
@@ -164,6 +171,9 @@ function applyDashView() {
   document.querySelectorAll('.sub-item[data-view]').forEach(function (b) {
     b.classList.toggle('active', b.getAttribute('data-view') === dashView);
   });
+  if (dashView === 'pin') renderPin();
+  if (dashView === 'password') renderPassword();
+  if (dashView === 'verify') renderVerify();
 }
 function openMenu() { $('drawer').classList.add('open'); $('overlay').classList.add('show'); }
 function closeMenu() { $('drawer').classList.remove('open'); $('overlay').classList.remove('show'); }
@@ -172,13 +182,11 @@ function openDash(view) {
   dashView = view || 'overview';
   closeMenu();
   showPage('dashboardPage');
-  if (user) applyDashView();
 }
+function joinOrDash() { if (user) openDash('overview'); else { setAuthMode('signup'); showPage('loginPage'); } }
 function goHome() { closeMenu(); showPage('homePage'); }
 function menuUser() { if (user) openDash('profile'); else { closeMenu(); showPage('loginPage'); } }
-function comingSoon(what) {
-  toast(what + ' is coming soon. It needs secure accounts, which come with the database upgrade.');
-}
+function emailVerified() { return !!(window.fb && window.fb.verified()); }
 function updateMenu() {
   const name = user ? user.name : 'Guest User';
   $('menuName').textContent = name;
@@ -186,7 +194,11 @@ function updateMenu() {
   $('menuAvatar').textContent = name.split(/\s+/).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
   $('drawerLogout').style.display = user ? 'flex' : 'none';
   $('drawerLogin').style.display = user ? 'none' : 'flex';
-  $('verifyTag').textContent = user ? 'Pending' : 'Login first';
+  const tag = $('verifyTag');
+  const ok = !!user && emailVerified();
+  tag.textContent = user ? (ok ? 'Verified' : 'Pending') : 'Login first';
+  tag.classList.toggle('ok', ok);
+  renderStart();
 }
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
 
@@ -208,7 +220,49 @@ function changeLang(v) {
 }
 
 // ---- Sign up / log in ----
-// Checks age and country (used by both the email form and Google login)
+let authMode = 'login';     // 'login' | 'signup' | 'finish'
+let pendingAuth = null;     // a signed-in person who still needs to give age and country
+let authBusy = false;
+const ALL_FIELDS = ['fullName', 'email', 'password', 'signupAge', 'country', 'referralInput'];
+const MODE_FIELDS = {
+  login: ['email', 'password'],
+  signup: ['fullName', 'email', 'password', 'signupAge', 'country', 'referralInput'],
+  finish: ['signupAge', 'country', 'referralInput']
+};
+const MODE_TEXT = {
+  login: ['Welcome Back', 'Log in to keep earning.', 'Log In'],
+  signup: ['Join Dannachi Earn', 'Create your free account to start collecting points.', 'Create Free Account'],
+  finish: ['One last step', 'Tell us your age and country to finish.', 'Finish']
+};
+function setAuthMode(m) {
+  authMode = m;
+  ALL_FIELDS.forEach(function (id) {
+    $(id).style.display = MODE_FIELDS[m].indexOf(id) >= 0 ? '' : 'none';
+  });
+  $('authTitle').textContent = MODE_TEXT[m][0];
+  $('authSub').textContent = MODE_TEXT[m][1];
+  $('authBtn').textContent = MODE_TEXT[m][2];
+  $('tabLogin').classList.toggle('on', m === 'login');
+  $('tabSignup').classList.toggle('on', m === 'signup');
+  $('authTabs').style.display = m === 'finish' ? 'none' : 'flex';
+  $('forgotLink').style.display = m === 'login' ? 'block' : 'none';
+  $('googleBtn').style.display = m === 'finish' ? 'none' : '';
+  $('password').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+}
+
+function setBusy(b) {
+  authBusy = b;
+  $('authBtn').disabled = b;
+  $('googleBtn').disabled = b;
+}
+
+function needService() {
+  if (window.fb) return false;
+  toast('The login service could not load. Check your internet connection and refresh the page.', true);
+  return true;
+}
+
+// Checks age and country
 function readAgeCountry() {
   const age = Number($('signupAge').value);
   const country = $('country').value;
@@ -219,40 +273,315 @@ function readAgeCountry() {
 }
 
 function signIn(p) {
-  user = {name: p.name, email: p.email, age: p.age, country: p.country};
-  try { localStorage.setItem('dnc_user', JSON.stringify(user)); } catch (e) {}
+  user = {name: p.name, email: p.email, age: p.age, country: p.country, uid: p.uid};
+  writeJSON('dnc_user', user);
+  writeJSON('dnc_acct_' + p.email.toLowerCase(), {name: p.name, age: p.age, country: p.country});
   loadData();
   if (p.referredBy && !data.referredBy) {
     data.referredBy = p.referredBy.slice(0, 40);
     saveData();
   }
   fillForms();
-  updateUI();
   dashView = 'overview';
-  showPage('dashboardPage');
+  updateUI();
+  showPage('homePage');
 }
 
-function saveUser() {
-  const name = $('fullName').value.trim();
-  const email = $('email').value.trim();
-  if (!name) { toast('Please enter your full name.', true); return; }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast('Please enter a valid email address.', true); return; }
+// After Firebase says the password / Google account is right
+function afterAuth(u) {
+  const email = u.email;
+  const acct = readJSON('dnc_acct_' + email.toLowerCase(), null);
+  if (acct && acct.age && acct.country) {
+    signIn({name: acct.name || u.displayName || email.split('@')[0], email: email,
+            age: acct.age, country: acct.country, uid: u.uid});
+    toast('Welcome back, ' + user.name + '!');
+  } else {
+    pendingAuth = {name: u.displayName || email.split('@')[0], email: email, uid: u.uid};
+    setAuthMode('finish');
+    showPage('loginPage');
+    toast('Welcome! Please enter your age and country to finish.');
+  }
+}
+
+function finishAuth() {
+  if (!pendingAuth) { setAuthMode('login'); return; }
   const ac = readAgeCountry();
   if (!ac) return;
-  signIn({name: name, email: email, age: ac.age, country: ac.country, referredBy: $('referralInput').value.trim()});
-  toast('Welcome, ' + name + '!');
+  signIn({name: pendingAuth.name, email: pendingAuth.email, uid: pendingAuth.uid,
+          age: ac.age, country: ac.country, referredBy: $('referralInput').value.trim()});
+  pendingAuth = null;
+  toast('Welcome, ' + user.name + '!');
+}
+
+async function submitAuth() {
+  if (authBusy) return;
+  if (authMode === 'finish') { finishAuth(); return; }
+  const email = $('email').value.trim();
+  const pw = $('password').value;
+  if (!EMAIL_RE.test(email)) { toast('Please enter a valid email address.', true); return; }
+  if (!pw) { toast('Please enter your password.', true); return; }
+  if (needService()) return;
+
+  if (authMode === 'signup') {
+    const name = $('fullName').value.trim();
+    if (!name) { toast('Please enter your full name.', true); return; }
+    if (pw.length < 6) { toast('Your password must be at least 6 characters.', true); return; }
+    const ac = readAgeCountry();
+    if (!ac) return;
+    setBusy(true);
+    try {
+      const u = await window.fb.signup(email, pw, name);
+      signIn({name: name, email: email, age: ac.age, country: ac.country, uid: u.uid,
+              referredBy: $('referralInput').value.trim()});
+      $('password').value = '';
+      toast('Account created! We sent a verification link to ' + email + '.');
+    } catch (e) {
+      toast(window.fb.err(e), true);
+    }
+    setBusy(false);
+  } else {
+    setBusy(true);
+    try {
+      const u = await window.fb.login(email, pw);
+      $('password').value = '';
+      afterAuth(u);
+    } catch (e) {
+      toast(window.fb.err(e), true);
+    }
+    setBusy(false);
+  }
+}
+
+async function googleLogin() {
+  if (authBusy || needService()) return;
+  setBusy(true);
+  try {
+    const u = await window.fb.google();
+    afterAuth(u);
+  } catch (e) {
+    toast(window.fb.err(e), true);
+  }
+  setBusy(false);
+}
+
+async function forgotPassword() {
+  const email = $('email').value.trim();
+  if (!EMAIL_RE.test(email)) { toast('Type your email above first, then tap Forgot password.', true); return; }
+  if (needService()) return;
+  try {
+    await window.fb.reset(email);
+    toast('If an account exists for ' + email + ', a password reset link is on its way. Check your inbox and spam.');
+  } catch (e) {
+    toast(window.fb.err(e), true);
+  }
 }
 
 function logout() {
   closeMenu();
   user = null;
   data = null;
+  pendingAuth = null;
   try { localStorage.removeItem('dnc_user'); } catch (e) {}
-  if (window.firebaseLogout) window.firebaseLogout();
+  if (window.fb) window.fb.logout();
+  $('lockScreen').style.display = 'none';
   fillForms();
+  setAuthMode('login');
   updateUI();
   showPage('homePage');
   toast('You are logged out.');
+}
+
+// Called by Firebase when the sign-in state changes (also once when the page opens)
+window.dncAuthChanged = function (u) {
+  if (!u && user) {           // the Firebase session ended (for example it expired)
+    user = null;
+    data = null;
+    try { localStorage.removeItem('dnc_user'); } catch (e) {}
+    $('lockScreen').style.display = 'none';
+    fillForms();
+    showPage('homePage');
+  }
+  updateUI();
+  if (dashView === 'verify' && user) renderVerify();
+};
+
+// ---- Email verification ----
+function renderVerify() {
+  if (!user) return;
+  const ok = emailVerified();
+  const usesPassword = !!(window.fb && window.fb.isPasswordUser());
+  $('verifyStatus').textContent = ok ? '✅ Verified' : '⏳ Pending';
+  $('verifyText').textContent = ok
+    ? 'Your email ' + user.email + ' is verified.'
+    : 'We sent a verification link to ' + user.email + '. Open it, then tap the second button below.';
+  $('verifySend').style.display = (!ok && usesPassword) ? '' : 'none';
+  $('verifyCheck').style.display = ok ? 'none' : '';
+}
+async function sendVerify() {
+  if (needService()) return;
+  try {
+    await window.fb.resend();
+    toast('Verification link sent to ' + user.email + '. Check your inbox and spam folder.');
+  } catch (e) {
+    toast(window.fb.err(e), true);
+  }
+}
+async function checkVerified() {
+  if (needService()) return;
+  try {
+    const ok = await window.fb.refresh();
+    updateMenu();
+    renderVerify();
+    toast(ok ? 'Your email is verified!' : 'Not verified yet. Open the link in the email first.', !ok);
+  } catch (e) {
+    toast(window.fb.err(e), true);
+  }
+}
+
+// ---- Change password ----
+function renderPassword() {
+  const usesPassword = !!(window.fb && window.fb.isPasswordUser());
+  $('pwForm').style.display = usesPassword ? '' : 'none';
+  $('pwGoogle').style.display = usesPassword ? 'none' : '';
+}
+async function changePassword() {
+  if (needService()) return;
+  const oldPw = $('pwOld').value;
+  const newPw = $('pwNew').value;
+  const again = $('pwNew2').value;
+  if (!oldPw) { toast('Enter your old password.', true); return; }
+  if (newPw.length < 6) { toast('Your new password must be at least 6 characters.', true); return; }
+  if (newPw !== again) { toast('The two new passwords do not match.', true); return; }
+  if (newPw === oldPw) { toast('Your new password must be different from the old one.', true); return; }
+  try {
+    await window.fb.changePassword(oldPw, newPw);
+    $('pwOld').value = ''; $('pwNew').value = ''; $('pwNew2').value = '';
+    toast('Your password was changed.');
+  } catch (e) {
+    toast(window.fb.err(e), true);
+  }
+}
+async function resetToSelf() {
+  if (needService() || !user) return;
+  try {
+    await window.fb.reset(user.email);
+    toast('A password reset link was sent to ' + user.email + '.');
+  } catch (e) {
+    toast(window.fb.err(e), true);
+  }
+}
+
+// ---- PIN lock (locks the site on this device only) ----
+function pinKey() { return 'dnc_pin_' + user.email.toLowerCase(); }
+function hasPin() { return !!(user && readJSON(pinKey(), null)); }
+async function hashPin(pin, salt) {
+  const text = salt + ':' + pin;
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  } catch (e) {
+    let h = 5381;
+    for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+    return 'x' + h;
+  }
+}
+async function pinMatches(pin) {
+  const stored = readJSON(pinKey(), null);
+  if (!stored) return false;
+  return (await hashPin(pin, stored.salt)) === stored.hash;
+}
+function renderPin() {
+  const has = hasPin();
+  $('pinStatus').textContent = has ? '✅ PIN is ON for this device.' : 'No PIN set yet.';
+  $('pinCurrent').style.display = has ? '' : 'none';
+  $('pinRemove').style.display = has ? '' : 'none';
+  $('pinLockNow').style.display = has ? '' : 'none';
+}
+async function savePin() {
+  if (!user) return;
+  if (hasPin() && !(await pinMatches($('pinCurrent').value))) { toast('Your current PIN is wrong.', true); return; }
+  const pin = $('pinNew').value;
+  if (!/^\d{4}$/.test(pin)) { toast('Your PIN must be exactly 4 digits.', true); return; }
+  if (pin !== $('pinConfirm').value) { toast('The two PINs do not match.', true); return; }
+  const salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  writeJSON(pinKey(), {salt: salt, hash: await hashPin(pin, salt)});
+  $('pinCurrent').value = ''; $('pinNew').value = ''; $('pinConfirm').value = '';
+  renderPin();
+  renderStart();
+  toast('PIN saved. The site will ask for it when you open it on this device.');
+}
+async function removePin() {
+  if (!(await pinMatches($('pinCurrent').value))) { toast('Enter your current PIN to remove it.', true); return; }
+  try { localStorage.removeItem(pinKey()); } catch (e) {}
+  $('pinCurrent').value = '';
+  renderPin();
+  renderStart();
+  toast('PIN removed.');
+}
+function lockNow() {
+  if (!hasPin()) return;
+  $('lockPin').value = '';
+  $('lockMsg').textContent = '';
+  $('lockScreen').style.display = 'flex';
+  $('lockPin').focus();
+}
+async function tryUnlock() {
+  if (await pinMatches($('lockPin').value)) {
+    $('lockScreen').style.display = 'none';
+    $('lockPin').value = '';
+  } else {
+    $('lockMsg').textContent = 'Wrong PIN. Try again.';
+    $('lockPin').value = '';
+  }
+}
+function forgotPin() {
+  logout();
+  toast('You are logged out. Log in again with your password or Google.');
+}
+
+
+// ---- Welcome guide and "Get started" checklist (shown on Home after login) ----
+function startItems() {
+  const today = new Date().toDateString();
+  return [
+    {id: 'profile', label: 'Complete your profile', hint: 'Earn +20 pts and match better surveys', done: !!data.profile},
+    {id: 'bonus', label: 'Claim today\'s daily bonus', hint: '+10 pts every day', done: data.lastBonus === today},
+    {id: 'verify', label: 'Verify your email', hint: 'Keeps your account safe', done: emailVerified()},
+    {id: 'payout', label: 'Add your payout details', hint: 'So you are ready when payouts open', done: !!data.account},
+    {id: 'pin', label: 'Set a PIN lock (optional)', hint: 'Locks the site on this device', done: hasPin()},
+    {id: 'share', label: 'Share your referral link', hint: 'Earn 50 pts per friend when surveys go live', done: !!data.shared}
+  ];
+}
+function renderStart() {
+  const card = $('startCard');
+  if (!user || !data) { card.style.display = 'none'; return; }
+  const items = startItems();
+  const doneCount = items.filter(function (i) { return i.done; }).length;
+  const showWelcome = !data.welcomed;
+  $('wlName').textContent = user.name;
+  $('welcomeBox').style.display = showWelcome ? '' : 'none';
+  // Hide the whole card once everything is done and the welcome was read
+  card.style.display = (doneCount === items.length && !showWelcome) ? 'none' : '';
+  $('startProgress').textContent = doneCount + ' of ' + items.length + ' done';
+  $('startList').innerHTML = items.map(function (i) {
+    return '<div class="start-item' + (i.done ? ' done' : '') + '"><div class="lbl">' + (i.done ? '✅ ' : '⬜ ') + i.label +
+           '<small>' + i.hint + '</small></div>' +
+           (i.done ? '' : '<button class="btn btn-sm" onclick="startAction(\'' + i.id + '\')">Do it</button>') + '</div>';
+  }).join('');
+}
+function startAction(id) {
+  if (id === 'profile') openDash('profile');
+  else if (id === 'bonus') dailyBonus();
+  else if (id === 'verify') openDash('verify');
+  else if (id === 'payout') openDash('cashout');
+  else if (id === 'pin') openDash('pin');
+  else if (id === 'share') copyReferral();
+}
+function dismissWelcome() {
+  if (!data) return;
+  data.welcomed = true;
+  saveData();
+  renderStart();
 }
 
 // ---- Earning ----
@@ -307,7 +636,7 @@ function copyReferral() {
   const link = location.href.split('#')[0].split('?')[0] + '?ref=' + encodeURIComponent(data.referral);
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(link).then(
-      function () { toast('Link copied: ' + link); },
+      function () { data.shared = true; saveData(); renderStart(); toast('Link copied: ' + link); },
       function () { prompt('Copy your referral link:', link); }
     );
   } else {
@@ -324,6 +653,7 @@ function redeem() {
   data.account = $('payoutAccount').value.trim();
   data.bank = $('bankSelect').value;
   saveData();
+  renderStart();
   if (data.points < MIN_WITHDRAW_PTS) {
     msg.textContent = 'You need ' + MIN_WITHDRAW_PTS.toLocaleString() + ' pts (' + fmt(MIN_WITHDRAW_PTS) + ') to withdraw. You have ' + data.points.toLocaleString() + ' pts.';
     return;
@@ -353,18 +683,7 @@ $('referralInput').value = localStorage.getItem('dnc_ref') || '';
 
 loadData();
 fillForms();
+setAuthMode('login');
 updateUI();
-
-// Used by the Google login code at the bottom of index.html
-window.dncReadAgeCountry = readAgeCountry;
-window.dncSignIn = signIn;
-window.dncToast = toast;
-
-// Fallback so the Google button still gives a clear message if Firebase could not load.
-// index.html replaces this with the real Google login when Firebase loads.
-if (!window.googleLogin) {
-  window.googleLogin = function () {
-    if (!readAgeCountry()) return;
-    toast('Google login could not load. Check your internet connection or use the email form.', true);
-  };
-}
+if (hasPin()) lockNow();
+$('lockPin').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryUnlock(); });
