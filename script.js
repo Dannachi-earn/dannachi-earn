@@ -301,6 +301,39 @@ const MODE_TEXT = {
   signup: ['Join Dannachi Earn', 'Create your free account to start collecting points.', 'Create Free Account'],
   finish: ['One last step', 'Tell us your age and country to finish.', 'Finish']
 };
+// ---- Strong password rules ----
+function passwordProblems(pw) {
+  const p = [];
+  if (pw.length < 8) p.push('at least 8 characters');
+  if (!/[A-Z]/.test(pw)) p.push('a capital letter (A-Z)');
+  if (!/[a-z]/.test(pw)) p.push('a small letter (a-z)');
+  if (!/[0-9]/.test(pw)) p.push('a number (0-9)');
+  if (!/[^A-Za-z0-9]/.test(pw)) p.push('a special character (! @ # $ % & *)');
+  return p;
+}
+function renderPwRules(boxId, pw) {
+  const box = $(boxId);
+  if (!box) return;
+  const rules = [
+    ['8+ characters', pw.length >= 8],
+    ['Capital letter', /[A-Z]/.test(pw)],
+    ['Small letter', /[a-z]/.test(pw)],
+    ['Number', /[0-9]/.test(pw)],
+    ['Special character', /[^A-Za-z0-9]/.test(pw)]
+  ];
+  box.innerHTML = '';
+  rules.forEach(function (r) {
+    const sp = document.createElement('span');
+    sp.className = r[1] ? 'ok' : '';
+    sp.textContent = (r[1] ? '\u2705 ' : '\u2B1C ') + r[0];
+    box.appendChild(sp);
+  });
+}
+function strongPwMessage(pw) {
+  const p = passwordProblems(pw);
+  return p.length ? 'Use a strong password. It still needs: ' + p.join(', ') + '.' : '';
+}
+
 function setAuthMode(m) {
   authMode = m;
   ALL_FIELDS.forEach(function (id) {
@@ -315,6 +348,9 @@ function setAuthMode(m) {
   $('forgotLink').style.display = m === 'login' ? 'block' : 'none';
   $('googleBtn').style.display = m === 'finish' ? 'none' : '';
   $('password').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+  $('password').placeholder = m === 'signup' ? 'Create a strong password *' : 'Password *';
+  $('pwRules').style.display = m === 'signup' ? 'flex' : 'none';
+  renderPwRules('pwRules', $('password').value);
 }
 
 function setBusy(b) {
@@ -417,7 +453,7 @@ async function submitAuth() {
   if (authMode === 'signup') {
     const name = $('fullName').value.trim();
     if (!name) { toast('Please enter your full name.', true); return; }
-    if (pw.length < 6) { toast('Your password must be at least 6 characters.', true); return; }
+    { const m = strongPwMessage(pw); if (m) { toast(m, true); return; } }
     const ac = readAgeCountry();
     if (!ac) return;
     setBusy(true);
@@ -554,7 +590,7 @@ async function changePassword() {
   const newPw = $('pwNew').value;
   const again = $('pwNew2').value;
   if (!oldPw) { toast('Enter your old password.', true); return; }
-  if (newPw.length < 6) { toast('Your new password must be at least 6 characters.', true); return; }
+  { const m = strongPwMessage(newPw); if (m) { toast(m, true); return; } }
   if (newPw !== again) { toast('The two new passwords do not match.', true); return; }
   if (newPw === oldPw) { toast('Your new password must be different from the old one.', true); return; }
   try {
@@ -850,6 +886,9 @@ $('referralInput').value = localStorage.getItem('dnc_ref') || '';
 loadLocalData();
 fillForms();
 setAuthMode('login');
+$('password').addEventListener('input', function () { renderPwRules('pwRules', this.value); });
+$('pwNew').addEventListener('input', function () { renderPwRules('pwRules2', this.value); });
+renderPwRules('pwRules2', '');
 updateUI();
 if (hasPin()) lockNow();
 $('lockPin').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryUnlock(); });
