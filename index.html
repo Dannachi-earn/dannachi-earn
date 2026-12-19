@@ -97,12 +97,13 @@
 <div class="stat stat-gold"><div class="small">Balance</div><div class="big" id="dashMoney">₦0.00 = $0.00</div><div class="small" id="dashCountry">Country: Nigeria</div></div>
 </div>
 <button class="btn btn-gold" style="width:100%" onclick="dailyBonus()">Claim Daily Bonus +10 pts</button><p id="bonusMsg" class="small" style="margin-top:8px"></p></div>
-<div class="card" data-sec="cashout" style="margin-top:14px"><h2>💳 Cashout - Payment Method</h2><p class="small">Choose how you want to be paid. Payouts are not open yet - you can save your details now.</p>
+<div class="card" data-sec="cashout" style="margin-top:14px"><h2>💳 Cashout - Payment Method</h2><p class="small">Choose how you want to be paid. Withdrawal requests are checked by our team and paid manually. Your email must be verified.</p>
 <select id="payout"><option>PayPal</option><option>Bank Transfer</option><option>Opay</option><option>Palmpay</option><option>Airtime</option><option>Gift Card</option><option>Crypto</option></select>
 <input id="payoutAccount" placeholder="Payout Account - PayPal Email / Bank Account / Opay Number">
 <select id="bankSelect"><option>Select Your Bank</option><option>Access Bank</option><option>GTBank</option><option>First Bank</option><option>UBA</option><option>Opay Digital</option><option>Palmpay</option><option>Moniepoint</option><option>Other Bank</option></select>
 <p class="small">Minimum withdrawal: <b id="minWithdrawText">14,000 pts = ₦3,000.00 = $2.00</b>. 100 pts = <span id="hundredText">₦21.43 = $0.01</span></p>
-<button class="btn btn-green" style="width:100%;margin-top:8px" onclick="redeem()">Save &amp; Redeem Points</button><p id="redeemMsg" class="small" style="margin-top:8px"></p></div>
+<button class="btn btn-green" style="width:100%;margin-top:8px" onclick="redeem()">Save &amp; Request Withdrawal</button><p id="redeemMsg" class="small" style="margin-top:8px"></p>
+<h3 style="margin-top:16px;font-size:14px">My withdrawals</h3><div id="wdHistory" class="small">No withdrawals yet.</div></div>
 <div class="card" data-sec="profile" style="margin-top:14px"><h2>📝 Profile</h2><p class="small">Answer honestly so surveys match you. First time saving gives +20 pts.</p>
 <input id="pAge" type="number" placeholder="Age">
 <select id="pGender"><option value="">Gender</option><option>Male</option><option>Female</option><option>Other</option></select>
@@ -190,7 +191,7 @@
 <!-- FIREBASE LOGIN (Google, email + password, reset, verification) - kept separate from the Monetag code at the top -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, writeBatch, collection, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged,
          createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail,
          sendEmailVerification, updateProfile, updatePassword, reauthenticateWithCredential,
@@ -249,7 +250,7 @@ window.fb = {
   async login(email, pw) { const r = await signInWithEmailAndPassword(need(), email, pw); return r.user; },
   async reset(email) { await sendPasswordResetEmail(need(), email); },
   async resend() { const u = need().currentUser; if (!u) throw new Error("Please log in first."); await sendEmailVerification(u); },
-  async refresh() { const u = need().currentUser; if (!u) return false; await u.reload(); return u.emailVerified; },
+  async refresh() { const u = need().currentUser; if (!u) return false; await u.reload(); if (u.emailVerified) await u.getIdToken(true); return u.emailVerified; },
   async changePassword(oldPw, newPw) {
     const u = need().currentUser;
     if (!u || !u.email) throw new Error("Please log in first.");
@@ -265,7 +266,21 @@ window.fb = {
 window.cloud = {
   async load(uid) { const snap = await getDoc(doc(dbi, "users", uid)); return snap.exists() ? snap.data() : null; },
   async create(uid, obj) { await setDoc(doc(dbi, "users", uid), obj); },
-  async save(uid, obj) { await updateDoc(doc(dbi, "users", uid), obj); }
+  async save(uid, obj) { await updateDoc(doc(dbi, "users", uid), obj); },
+  // A withdrawal request and the point deduction are written together or not at all
+  async withdraw(uid, id, wd, newPoints) {
+    const batch = writeBatch(dbi);
+    batch.set(doc(dbi, "withdrawals", id), Object.assign({}, wd, { status: "pending", createdAt: serverTimestamp() }));
+    batch.update(doc(dbi, "users", uid), { points: newPoints, lastWithdrawalId: id });
+    await batch.commit();
+  },
+  async myWithdrawals(uid) {
+    const snap = await getDocs(query(collection(dbi, "withdrawals"), where("uid", "==", uid)));
+    return snap.docs.map(function (d) {
+      const x = d.data();
+      return Object.assign({ id: d.id }, x, { createdAt: x.createdAt && x.createdAt.toMillis ? x.createdAt.toMillis() : 0 });
+    });
+  }
 };
 
 if (auth) {
