@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Admin - Dannachi Earn</title>
+<link rel="icon" href="logo.jpg">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#16181d;--muted:#667085;--line:#e4e7ec;--gold:#d4a017;--ok:#0a9d4d;--bad:#c4301f;--panel:#f9fafb}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#121c30;--text:#eef1f6;--muted:#98a2b3;--line:#24324d;--panel:#0e1729}}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Inter,Arial,Helvetica,sans-serif}
+body{background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+button{font:inherit;cursor:pointer}
+input,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);margin:4px 0 8px;font:inherit}
+textarea{resize:vertical}
+hr{border:none;border-top:1px solid var(--line);margin:14px 0}
+label{font-weight:600;font-size:13px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 5%;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-weight:800;font-size:17px}.brand span{color:var(--gold)}.brand small{margin-left:8px;font-weight:600;font-size:11px;background:var(--gold);color:#111;padding:2px 8px;border-radius:10px}
+.who{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.wrap{max-width:1150px;margin:0 auto;padding:18px 5%}
+.gatebox{max-width:420px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;text-align:center}
+.gatebox h1{font-size:20px;margin-bottom:8px}.gatebox p{color:var(--muted);margin-bottom:16px}
+.btn{display:inline-block;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:var(--text);color:var(--bg);font-weight:600;font-size:13px}
+.btn.ghost{background:transparent;color:var(--text)}.btn.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.btn.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat .k{font-size:12px;color:var(--muted)}.stat .v{font-size:22px;font-weight:800;margin:2px 0}.stat .s{font-size:12px;color:var(--muted);min-height:16px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab{padding:9px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:600}
+.tab.on{background:var(--text);color:var(--bg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:13px}
+.chip.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.tools input{max-width:320px;margin:0}
+.row{display:grid;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.row.wd{grid-template-columns:1.4fr .8fr 1.3fr 1.2fr auto}.row.usr{grid-template-columns:1.6fr .9fr .8fr .7fr auto}.row.aud{grid-template-columns:1fr 1.2fr 2fr}
+.m{color:var(--muted);font-size:12px;word-break:break-word}.acct{font-family:ui-monospace,Menlo,monospace;color:var(--text)}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions.end{justify-content:flex-end;margin-top:12px}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:12px;font-weight:700;text-transform:capitalize}
+.badge.pending{background:#fff3cd;color:#7a5b00}.badge.paid{background:#d8f5e3;color:#0a6b35}.badge.rejected{background:#fde2de;color:#9b2415}
+.empty{padding:28px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:12px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;align-items:flex-start;justify-content:center;overflow-y:auto;padding:5vh 14px}
+.modal.show{display:flex}
+.mbox{background:var(--card);border:1px solid var(--line);border-radius:14px;width:100%;max-width:460px;padding:20px;position:relative}
+.mbox h2{font-size:17px;margin-bottom:10px;padding-right:30px}.mbox p{margin-bottom:6px}
+.mclose{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--text)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--line)}.kv span{color:var(--muted)}.kv b{text-align:right;word-break:break-word}
+.toast{display:none;position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;max-width:92%;text-align:center}
+.toast.show{display:block}.toast.bad{background:var(--bad)}
+@media(max-width:820px){.row.wd,.row.usr,.row.aud{grid-template-columns:1fr 1fr}.row .actions{grid-column:1/-1}.row.aud .wide{grid-column:1/-1}}
+</style>
+</head>
+<body>
+
+<!-- Sign-in / access screens -->
+<div id="gate">
+  <div class="gatebox">
+    <h1>Dannachi Earn Admin</h1>
+    <div id="gateSignin"><p>Sign in with the admin Google account.</p><button class="btn" id="btnSignin">Continue with Google</button></div>
+    <div id="gateDenied" style="display:none"><p>The account <b id="deniedEmail"></b> is not an admin. Access is blocked.</p><button class="btn" id="btnDeniedOut">Sign out</button></div>
+    <div id="gateIdle" style="display:none"><p>You were signed out after 10 minutes of no activity.</p><button class="btn" id="btnIdleIn">Sign in again</button></div>
+  </div>
+</div>
+
+<!-- The admin panel (only shown after the checks pass; the database enforces them anyway) -->
+<div id="app" style="display:none">
+  <div class="top">
+    <div class="brand">Dannachi <span>Earn</span><small>ADMIN</small></div>
+    <div class="who"><span id="adminEmail"></span><span id="loadMsg"></span><button class="btn ghost" id="btnRefresh">Refresh</button><button class="btn ghost" id="btnSignout">Sign out</button></div>
+  </div>
+  <div class="wrap">
+    <div class="stats" id="stats"></div>
+    <div class="bar"><div class="tabs" id="tabs"></div></div>
+
+    <div id="pane-withdrawals">
+      <div class="chips" id="wdFilters"></div>
+      <div class="tools"><input id="wdSearch" placeholder="Search name, email, account..."><button class="btn ghost" id="btnCsv">Export CSV</button></div>
+      <div id="wdList"></div>
+    </div>
+    <div id="pane-users" style="display:none">
+      <div class="tools"><input id="userSearch" placeholder="Search name, email, country, referral code..."></div>
+      <div id="userList"></div>
+    </div>
+    <div id="pane-audit" style="display:none"><div id="auditList"></div></div>
+  </div>
+</div>
+
+<div class="modal" id="modal"><div class="mbox"><button class="mclose" id="modalClose" aria-label="Close">x</button><h2 id="modalTitle"></h2><div id="modalBody"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, doc, getDocs, query, orderBy, limit, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = { apiKey: "AIzaSyD0q4OaAb259y2zGODqoLehQrxg_LEWxbo", authDomain: "dannachi-earn.firebaseapp.com", projectId: "dannachi-earn", storageBucket: "dannachi-earn.firebasestorage.app", messagingSenderId: "37582488965", appId: "1:37582488965:web:8bb771faddce55543d70ec", measurementId: "G-503VCQE6SD" };
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const ms = (t) => (t && t.toMillis ? t.toMillis() : 0);
+
+// Every write below is checked again by firestore.rules on Google's servers.
+window.adminApi = {
+  onAuth(cb) {
+    onAuthStateChanged(auth, (u) => cb(u ? {
+      email: u.email, verified: u.emailVerified,
+      provider: u.providerData[0] ? u.providerData[0].providerId : ""
+    } : null));
+  },
+  async signIn() { await signInWithPopup(auth, new GoogleAuthProvider()); },
+  signOut() { return signOut(auth); },
+
+  async listUsers() {
+    const s = await getDocs(query(collection(db, "users"), limit(1000)));
+    return s.docs.map((d) => Object.assign({ id: d.id }, d.data()));
+  },
+  async listWithdrawals() {
+    const s = await getDocs(query(collection(db, "withdrawals"), limit(1000)));
+    return s.docs.map((d) => { const x = d.data(); return Object.assign({ id: d.id }, x, { createdAt: ms(x.createdAt), processedAt: ms(x.processedAt) }); });
+  },
+  async listAudit() {
+    const s = await getDocs(query(collection(db, "audit"), orderBy("at", "desc"), limit(100)));
+    return s.docs.map((d) => { const x = d.data(); return Object.assign({ id: d.id }, x, { at: ms(x.at) }); });
+  },
+
+  // Mark a pending request paid or rejected. Rejecting gives the points back. All in one step.
+  async processWithdrawal(id, status, note, adminEmail) {
+    await runTransaction(db, async (t) => {
+      const wref = doc(db, "withdrawals", id);
+      const w = await t.get(wref);
+      if (!w.exists()) throw new Error("Request not found.");
+      const wd = w.data();
+      if (wd.status !== "pending") throw new Error("This request was already processed.");
+      let uref = null, u = null;
+      if (status === "rejected") { uref = doc(db, "users", wd.uid); u = await t.get(uref); }
+      t.update(wref, { status: status, note: note || "", processedAt: serverTimestamp(), processedBy: adminEmail });
+      if (status === "rejected" && u && u.exists()) t.update(uref, { points: (u.data().points || 0) + wd.amountPts });
+      t.set(doc(collection(db, "audit")), {
+        admin: adminEmail, action: status === "paid" ? "withdrawal_paid" : "withdrawal_rejected",
+        target: wd.email, detail: wd.amountPts + " pts ($" + wd.amountUsd + ") " + wd.method + (note ? " | " + note : ""),
+        at: serverTimestamp()
+      });
+    });
+  },
+  async adjustPoints(uid, delta, reason, adminEmail) {
+    await runTransaction(db, async (t) => {
+      const uref = doc(db, "users", uid);
+      const u = await t.get(uref);
+      if (!u.exists()) throw new Error("User not found.");
+      const np = (u.data().points || 0) + delta;
+      if (np < 0) throw new Error("Balance cannot go below zero.");
+      t.update(uref, { points: np });
+      t.set(doc(collection(db, "audit")), {
+        admin: adminEmail, action: "points_adjusted", target: u.data().email,
+        detail: (delta > 0 ? "+" : "") + delta + " pts | " + reason, at: serverTimestamp()
+      });
+    });
+  },
+  async setBan(uid, banned, reason, adminEmail) {
+    await runTransaction(db, async (t) => {
+      const uref = doc(db, "users", uid);
+      const u = await t.get(uref);
+      if (!u.exists()) throw new Error("User not found.");
+      t.update(uref, { banned: banned });
+      t.set(doc(collection(db, "audit")), {
+        admin: adminEmail, action: banned ? "user_banned" : "user_unbanned", target: u.data().email,
+        detail: reason, at: serverTimestamp()
+      });
+    });
+  },
+  async setNote(uid, note, adminEmail) {
+    await runTransaction(db, async (t) => {
+      const uref = doc(db, "users", uid);
+      const u = await t.get(uref);
+      if (!u.exists()) throw new Error("User not found.");
+      t.update(uref, { adminNote: note });
+      t.set(doc(collection(db, "audit")), {
+        admin: adminEmail, action: "note_saved", target: u.data().email, detail: note.slice(0, 200), at: serverTimestamp()
+      });
+    });
+  }
+};
+window.dispatchEvent(new Event("adminApiReady"));
+</script>
+<script src="admin.js"></script>
+</body>
+</html>
