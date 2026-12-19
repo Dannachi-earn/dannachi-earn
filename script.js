@@ -85,7 +85,7 @@ function makeCode(name) {
 function newData(name) {
   return {points: 0, done: 0, lastBonusDay: -1, profile: null, profileBonus: false,
           referral: makeCode(name), referredBy: '', payout: 'PayPal', account: '', bank: '',
-          welcomed: false, shared: false};
+          welcomed: false, shared: false, banned: false, lastWithdrawalId: ''};
 }
 function dataKey() { return 'dnc_data_' + user.email.toLowerCase(); }
 
@@ -98,7 +98,8 @@ function toDoc() {
           profile: data.profile || null, profileBonus: !!data.profileBonus,
           referral: data.referral, referredBy: data.referredBy || '',
           payout: data.payout || 'PayPal', account: data.account || '', bank: data.bank || '',
-          welcomed: !!data.welcomed, shared: !!data.shared};
+          welcomed: !!data.welcomed, shared: !!data.shared,
+          lastWithdrawalId: data.lastWithdrawalId || ''};
 }
 function fromDoc(d) {
   return {points: d.points || 0, done: d.done || 0,
@@ -106,7 +107,8 @@ function fromDoc(d) {
           profile: d.profile || null, profileBonus: !!d.profileBonus,
           referral: d.referral || makeCode(d.name), referredBy: d.referredBy || '',
           payout: d.payout || 'PayPal', account: d.account || '', bank: d.bank || '',
-          welcomed: !!d.welcomed, shared: !!d.shared};
+          welcomed: !!d.welcomed, shared: !!d.shared,
+          banned: !!d.banned, lastWithdrawalId: d.lastWithdrawalId || ''};
 }
 function saveLocal() {
   if (!user || !data) return;
@@ -143,6 +145,14 @@ function loadLocalData() {
   data = readJSON(dataKey(), null);
   if (data && typeof data.lastBonusDay !== 'number') data.lastBonusDay = -1;
   if (!data) { data = newData(user.name); saveLocal(); }
+}
+
+function blockedIfBanned() {
+  if (data && data.banned) {
+    toast('Your account is restricted. Please contact support.', true);
+    return true;
+  }
+  return false;
 }
 
 // ---- Money display ----
@@ -229,6 +239,7 @@ function applyDashView() {
   if (dashView === 'pin') renderPin();
   if (dashView === 'password') renderPassword();
   if (dashView === 'verify') renderVerify();
+  if (dashView === 'cashout') loadWithdrawals();
 }
 function openMenu() { $('drawer').classList.add('open'); $('overlay').classList.add('show'); }
 function closeMenu() { $('drawer').classList.remove('open'); $('overlay').classList.remove('show'); }
@@ -357,7 +368,8 @@ async function enter(uid, email, info, pre) {
   dashView = 'overview';
   updateUI();
   showPage('homePage');
-  if (!cloudOK) toast('Warning: the database is not connected, so your points are saved on this device only.', true);
+  if (data.banned) toast('Your account is restricted. Please contact support.', true);
+  else if (!cloudOK) toast('Warning: the database is not connected, so your points are saved on this device only.', true);
 }
 
 // After Firebase says the password / Google account is right
@@ -371,7 +383,7 @@ async function afterAuth(u) {
   const name = (pre.doc && pre.doc.name) || (local && local.name) || u.displayName || email.split('@')[0];
   if (pre.doc || (local && local.age && local.country)) {
     await enter(u.uid, email, {name: name, age: local && local.age, country: local && local.country}, pre);
-    if (user && cloudOK) toast('Welcome back, ' + user.name + '!');
+    if (user && cloudOK && !data.banned) toast('Welcome back, ' + user.name + '!');
   } else {
     pendingAuth = {name: name, email: email, uid: u.uid, pre: pre};
     setAuthMode('finish');
@@ -683,6 +695,7 @@ async function dailyBonus() {
     showPage('loginPage');
     return;
   }
+  if (blockedIfBanned()) return;
   const today = utcDay();
   if (data.lastBonusDay >= today) {
     $('bonusMsg').textContent = 'You already claimed today. Come back tomorrow!';
@@ -708,6 +721,7 @@ async function saveProfile() {
     interests: $('pInterests').value.trim()
   };
   if (!p.age || !p.gender) { toast('Please fill Age and Gender.', true); return; }
+  if (blockedIfBanned()) return;
   const backup = JSON.parse(JSON.stringify(data));
   data.profile = p;
   let extra = '';
@@ -739,8 +753,41 @@ function copyReferral() {
 }
 
 // ---- Withdrawals ----
-// Payouts are not open yet. This only checks the details and saves them.
-function redeem() {
+// A request is checked by the owner, who pays manually and marks it paid.
+let myWithdrawals = [];
+
+function statusLabel(s) {
+  return s === 'paid' ? '✅ Paid' : s === 'rejected' ? '❌ Rejected' : '⏳ Pending';
+}
+function renderWithdrawals() {
+  const box = $('wdHistory');
+  box.textContent = '';
+  if (!myWithdrawals.length) { box.textContent = 'No withdrawals yet.'; return; }
+  myWithdrawals.slice().sort(function (a, b) { return b.createdAt - a.createdAt; }).forEach(function (w) {
+    const row = document.createElement('div');
+    row.className = 'start-item';
+    const left = document.createElement('div');
+    left.className = 'lbl';
+    left.textContent = Number(w.amountPts).toLocaleString() + ' pts ($' + Number(w.amountUsd).toFixed(2) + ') - ' + w.method;
+    const small = document.createElement('small');
+    small.textContent = (w.createdAt ? new Date(w.createdAt).toLocaleDateString() : '') + (w.note ? ' - ' + w.note : '');
+    left.appendChild(small);
+    const right = document.createElement('div');
+    right.textContent = statusLabel(w.status);
+    row.appendChild(left);
+    row.appendChild(right);
+    box.appendChild(row);
+  });
+}
+async function loadWithdrawals() {
+  if (!user || !window.cloud || !cloudOK) return;
+  try {
+    myWithdrawals = await window.cloud.myWithdrawals(user.uid);
+    renderWithdrawals();
+  } catch (e) { console.warn('Could not load withdrawals', e); }
+}
+
+async function redeem() {
   const msg = $('redeemMsg');
   if (!user) { toast('Join free first.', true); showPage('loginPage'); return; }
   data.payout = $('payout').value;
@@ -748,15 +795,40 @@ function redeem() {
   data.bank = $('bankSelect').value;
   saveData();
   renderStart();
+  if (blockedIfBanned()) return;
   if (data.points < MIN_WITHDRAW_PTS) {
-    msg.textContent = 'You need ' + MIN_WITHDRAW_PTS.toLocaleString() + ' pts (' + fmt(MIN_WITHDRAW_PTS) + ') to withdraw. You have ' + data.points.toLocaleString() + ' pts.';
+    msg.textContent = 'You need ' + MIN_WITHDRAW_PTS.toLocaleString() + ' pts (' + fmt(MIN_WITHDRAW_PTS) + ') to withdraw. You have ' + data.points.toLocaleString() + ' pts. Your payout details are saved.';
     return;
   }
-  if (!data.account) {
-    msg.textContent = 'Please enter your payout account first.';
+  if (!data.account) { msg.textContent = 'Please enter your payout account first.'; return; }
+  if (!emailVerified()) { msg.textContent = 'Please verify your email first (menu, then Email Verification).'; return; }
+  if (!cloudOK || !window.cloud) { msg.textContent = 'The database is not connected. Please try again later.'; return; }
+  await loadWithdrawals();
+  if (myWithdrawals.some(function (w) { return w.status === 'pending'; })) {
+    msg.textContent = 'You already have a withdrawal waiting to be paid. Please wait for it to be processed.';
     return;
   }
-  msg.textContent = 'Your payout details are saved. Withdrawals are not open yet - we will announce when payouts start.';
+  const amount = data.points;
+  const usd = amount / POINTS_PER_USD;
+  const method = data.payout + (data.bank && data.bank !== 'Select Your Bank' ? ' (' + data.bank + ')' : '');
+  if (!confirm('Withdraw ' + amount.toLocaleString() + ' pts ($' + usd.toFixed(2) + ') to ' + method + ' - ' + data.account + '?')) return;
+  const id = user.uid + '_' + Date.now();
+  const wd = {uid: user.uid, email: user.email, name: user.name, country: user.country,
+              amountPts: amount, amountUsd: Math.round(usd * 100) / 100,
+              method: method, account: data.account, bank: data.bank === 'Select Your Bank' ? '' : data.bank};
+  try {
+    await window.cloud.withdraw(user.uid, id, wd, 0);
+    data.points = 0;
+    data.lastWithdrawalId = id;
+    saveLocal();
+    updateUI();
+    msg.textContent = 'Request sent! We will check it and pay you. You can follow it below.';
+    toast('Withdrawal request sent.');
+    await loadWithdrawals();
+  } catch (e) {
+    console.warn('Withdrawal failed', e);
+    msg.textContent = 'The request could not be sent (' + ((e && e.code) || 'error') + '). Make sure your email is verified and try again.';
+  }
 }
 
 // ---- Start-up ----
