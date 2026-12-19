@@ -77,7 +77,8 @@
 <h2 id="authTitle">Welcome Back</h2><p id="authSub">Log in to keep earning.</p>
 <input id="fullName" placeholder="Full Name *" autocomplete="name">
 <input id="email" type="email" placeholder="Email Address *" autocomplete="email">
-<input id="password" type="password" placeholder="Password (at least 6 characters) *" autocomplete="current-password">
+<input id="password" type="password" placeholder="Password *" autocomplete="current-password">
+<div class="pwrules" id="pwRules" style="display:none"></div>
 <input id="signupAge" type="number" min="1" placeholder="Age *">
 <select id="country"><option>Nigeria</option><option>Ghana</option><option>Kenya</option><option>South Africa</option><option>USA</option><option>United Kingdom</option><option>Canada</option><option>India</option><option>Philippines</option><option>Brazil</option><option>Germany</option><option>France</option><option>Spain</option></select>
 <input id="referralInput" placeholder="Referral Code (Optional)">
@@ -122,7 +123,8 @@
 <div class="card" data-sec="password" style="margin-top:14px"><h2>🔒 Change Password</h2>
 <div id="pwForm"><p class="small">Enter your old password, then choose a new one.</p>
 <input id="pwOld" type="password" autocomplete="current-password" placeholder="Old password">
-<input id="pwNew" type="password" autocomplete="new-password" placeholder="New password (at least 6 characters)">
+<input id="pwNew" type="password" autocomplete="new-password" placeholder="New strong password">
+<div class="pwrules" id="pwRules2"></div>
 <input id="pwNew2" type="password" autocomplete="new-password" placeholder="Repeat new password">
 <button class="btn" style="width:100%" onclick="changePassword()">Change Password</button>
 <p class="small" style="margin-top:10px">Forgot your old password? <span class="link" onclick="resetToSelf()">Email me a reset link</span></p></div>
@@ -225,7 +227,8 @@ function friendlyError(e) {
     "auth/operation-not-allowed": "Email and password login is not turned on yet. In Firebase Console go to Authentication > Sign-in method and enable Email/Password.",
     "auth/email-already-in-use": "An account with this email already exists. Tap Log In instead.",
     "auth/invalid-email": "That email address does not look right.",
-    "auth/weak-password": "Your password is too weak. Use at least 6 characters.",
+    "auth/weak-password": "Your password is too weak. Use 8+ characters with a capital letter, small letter, number and special character.",
+    "auth/password-does-not-meet-requirements": "Your password is too weak. Use 8+ characters with a capital letter, small letter, number and special character.",
     "auth/user-not-found": "No account found with this email. Tap Sign Up to create one.",
     "auth/wrong-password": "Wrong email or password.",
     "auth/invalid-credential": "Wrong email or password.",
