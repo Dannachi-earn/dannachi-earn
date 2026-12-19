@@ -143,3 +143,6 @@ body.dark .logout-btn{background:#000;border:1px solid var(--line)}
 .start-item .lbl small{display:block;color:var(--muted);font-size:12px}
 .start-item.done .lbl{text-decoration:line-through;color:var(--muted)}
 .btn-sm{padding:7px 12px;font-size:12.5px;white-space:nowrap}
+
+.pwrules{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin:-4px 0 10px;color:#888}
+.pwrules span.ok{color:#1a8a4a;font-weight:600}
