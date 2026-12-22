@@ -197,6 +197,72 @@ function updateUI() {
 }
 
 // Fill the dashboard forms with what was saved
+// ---- Payout methods: Nigeria = bank transfer, airtime, crypto. Everyone else = crypto only ----
+const NG_BANKS = ['Access Bank', 'GTBank', 'First Bank', 'UBA', 'Zenith Bank', 'OPay', 'PalmPay', 'Moniepoint', 'Kuda', 'Other Bank'];
+const NG_NETWORKS = ['MTN', 'Airtel', 'Glo', '9mobile'];
+const CRYPTO_NETWORKS = ['USDT TRC20 (TRON)', 'USDT BEP20 (BNB Chain)'];
+function payoutMethods() {
+  return (user && user.country !== 'Nigeria') ? ['Crypto'] : ['Bank Transfer', 'Airtime', 'Crypto'];
+}
+function fillSelect(sel, placeholder, items, keep) {
+  sel.innerHTML = '';
+  const first = document.createElement('option');
+  first.value = 'Select Your Bank';
+  first.textContent = placeholder;
+  sel.appendChild(first);
+  items.forEach(function (t) {
+    const o = document.createElement('option');
+    o.textContent = t;
+    sel.appendChild(o);
+  });
+  sel.value = items.indexOf(keep) >= 0 ? keep : 'Select Your Bank';
+}
+function onPayoutChange(keepBank) {
+  const m = $('payout').value;
+  const acc = $('payoutAccount');
+  const bank = $('bankSelect');
+  const hint = $('payoutHint');
+  if (m === 'Bank Transfer') {
+    acc.placeholder = 'Account number (10 digits)';
+    fillSelect(bank, 'Select your bank', NG_BANKS, keepBank);
+    hint.textContent = 'Naira bank transfer to a Nigerian account. The account name must match your name.';
+  } else if (m === 'Airtime') {
+    acc.placeholder = 'Phone number (11 digits, e.g. 08012345678)';
+    fillSelect(bank, 'Select network', NG_NETWORKS, keepBank);
+    hint.textContent = 'Airtime top-up to a Nigerian phone number. Airtime cannot be taken back, so check the number.';
+  } else {
+    acc.placeholder = 'Your USDT wallet address';
+    fillSelect(bank, 'Select network', CRYPTO_NETWORKS, keepBank);
+    hint.textContent = 'USDT only. Send to the right network: a wrong network or address means lost money. Crypto payments are sent in USDT.';
+  }
+}
+function setupPayoutForm() {
+  const allowed = payoutMethods();
+  const sel = $('payout');
+  sel.innerHTML = '';
+  allowed.forEach(function (m) {
+    const o = document.createElement('option');
+    o.value = m;
+    o.textContent = m === 'Crypto' ? 'Crypto (USDT)' : m;
+    sel.appendChild(o);
+  });
+  const saved = data && data.payout;
+  sel.value = allowed.indexOf(saved) >= 0 ? saved : allowed[0];
+  onPayoutChange(data && data.bank);
+  $('payoutAccount').value = (data && allowed.indexOf(saved) >= 0 && data.account) || '';
+}
+function payoutProblem(m, acct, sub) {
+  if (payoutMethods().indexOf(m) < 0) return 'This payment method is not available in your country.';
+  if (sub === 'Select Your Bank') return m === 'Bank Transfer' ? 'Please choose your bank.' : 'Please choose the network.';
+  if (m === 'Bank Transfer' && !/^\d{10}$/.test(acct)) return 'A Nigerian bank account number has 10 digits.';
+  if (m === 'Airtime' && !/^0\d{10}$/.test(acct)) return 'Enter an 11-digit Nigerian phone number starting with 0.';
+  if (m === 'Crypto') {
+    if (sub.indexOf('TRC20') >= 0 && !/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(acct)) return 'A TRON (TRC20) address starts with T and has 34 characters.';
+    if (sub.indexOf('BEP20') >= 0 && !/^0x[0-9a-fA-F]{40}$/.test(acct)) return 'A BNB Chain (BEP20) address starts with 0x and has 42 characters.';
+  }
+  return '';
+}
+
 function fillForms() {
   const p = (data && data.profile) || {};
   $('pAge').value = p.age || (user ? user.age : '') || '';
@@ -204,9 +270,7 @@ function fillForms() {
   $('pJob').value = p.job || '';
   $('pEducation').value = p.education || '';
   $('pInterests').value = p.interests || '';
-  $('payout').value = (data && data.payout) || 'PayPal';
-  $('payoutAccount').value = (data && data.account) || '';
-  $('bankSelect').value = (data && data.bank) || 'Select Your Bank';
+  setupPayoutForm();
 }
 
 // ---- Pages ----
@@ -837,6 +901,7 @@ async function redeem() {
     return;
   }
   if (!data.account) { msg.textContent = 'Please enter your payout account first.'; return; }
+  { const prob = payoutProblem(data.payout, data.account, data.bank); if (prob) { msg.textContent = prob; return; } }
   if (!emailVerified()) { msg.textContent = 'Please verify your email first (menu, then Email Verification).'; return; }
   if (!cloudOK || !window.cloud) { msg.textContent = 'The database is not connected. Please try again later.'; return; }
   await loadWithdrawals();
