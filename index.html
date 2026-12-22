@@ -99,9 +99,10 @@
 </div>
 <button class="btn btn-gold" style="width:100%" onclick="dailyBonus()">Claim Daily Bonus +10 pts</button><p id="bonusMsg" class="small" style="margin-top:8px"></p></div>
 <div class="card" data-sec="cashout" style="margin-top:14px"><h2>💳 Cashout - Payment Method</h2><p class="small">Choose how you want to be paid. Withdrawal requests are checked by our team and paid manually. Your email must be verified.</p>
-<select id="payout"><option>PayPal</option><option>Bank Transfer</option><option>Opay</option><option>Palmpay</option><option>Airtime</option><option>Gift Card</option><option>Crypto</option></select>
-<input id="payoutAccount" placeholder="Payout Account - PayPal Email / Bank Account / Opay Number">
-<select id="bankSelect"><option>Select Your Bank</option><option>Access Bank</option><option>GTBank</option><option>First Bank</option><option>UBA</option><option>Opay Digital</option><option>Palmpay</option><option>Moniepoint</option><option>Other Bank</option></select>
+<select id="payout" onchange="onPayoutChange()"><option>Bank Transfer</option></select>
+<input id="payoutAccount" placeholder="Payout account">
+<select id="bankSelect"><option value="Select Your Bank">Select your bank</option></select>
+<p class="small" id="payoutHint"></p>
 <p class="small">Minimum withdrawal: <b id="minWithdrawText">14,000 pts = ₦3,000.00 = $2.00</b>. 100 pts = <span id="hundredText">₦21.43 = $0.01</span></p>
 <button class="btn btn-green" style="width:100%;margin-top:8px" onclick="redeem()">Save &amp; Request Withdrawal</button><p id="redeemMsg" class="small" style="margin-top:8px"></p>
 <h3 style="margin-top:16px;font-size:14px">My withdrawals</h3><div id="wdHistory" class="small">No withdrawals yet.</div></div>
@@ -137,7 +138,7 @@
 <div style="padding:20px 5%;max-width:1100px;margin:0 auto">
 <section class="card"><h2>❓ FAQ</h2>
 <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How do I earn? <span>+</span></div><div class="faq-a">Join free, complete your profile and claim your daily bonus. Survey earning starts when our survey partners go live.</div></div>
-<div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How do I get paid? <span>+</span></div><div class="faq-a">Payouts are not open yet. Planned methods: PayPal, Bank Transfer, Airtime, Opay, Palmpay, Gift Card and Crypto. We will announce when payouts start.</div></div>
+<div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How do I get paid? <span>+</span></div><div class="faq-a">Payouts are not open yet. Planned methods: in Nigeria, Bank Transfer, Airtime and Crypto (USDT); in other countries, Crypto (USDT). We will announce when payouts start.</div></div>
 <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">Can I use VPN? <span>+</span></div><div class="faq-a">No. Survey partners block VPNs, so turn your VPN off.</div></div>
 <div class="faq-item"><div class="faq-q" onclick="toggleFaq(this)">How does referral work? <span>+</span></div><div class="faq-a">Share your link. When a friend joins and completes 1 survey you get 50 pts. This starts when surveys go live.</div></div>
 </section>
