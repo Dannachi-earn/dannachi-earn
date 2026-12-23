@@ -146,3 +146,5 @@ body.dark .logout-btn{background:#000;border:1px solid var(--line)}
 
 .pwrules{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin:-4px 0 10px;color:#888}
 .pwrules span.ok{color:#1a8a4a;font-weight:600}
+
+.consent{display:flex;align-items:flex-start;gap:8px;font-size:13px;margin:4px 0 10px;text-align:left}.consent input{width:auto;margin:3px 0 0}.consent a{text-decoration:underline}
