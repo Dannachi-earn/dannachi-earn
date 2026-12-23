@@ -354,11 +354,11 @@ function changeLang(v) {
 let authMode = 'login';     // 'login' | 'signup' | 'finish'
 let pendingAuth = null;     // a signed-in person who still needs to give age and country
 let authBusy = false;
-const ALL_FIELDS = ['fullName', 'email', 'password', 'signupAge', 'country', 'referralInput'];
+const ALL_FIELDS = ['fullName', 'email', 'password', 'signupAge', 'country', 'referralInput', 'consentBox'];
 const MODE_FIELDS = {
   login: ['email', 'password'],
-  signup: ['fullName', 'email', 'password', 'signupAge', 'country', 'referralInput'],
-  finish: ['signupAge', 'country', 'referralInput']
+  signup: ['fullName', 'email', 'password', 'signupAge', 'country', 'referralInput', 'consentBox'],
+  finish: ['signupAge', 'country', 'referralInput', 'consentBox']
 };
 const MODE_TEXT = {
   login: ['Welcome Back', 'Log in to keep earning.', 'Log In'],
@@ -434,6 +434,7 @@ function readAgeCountry() {
   const age = Number($('signupAge').value);
   const country = $('country').value;
   if (!age) { toast('Please enter your age.', true); return null; }
+  if (!$('consent').checked) { toast('Please tick the box to agree to the Terms and Privacy Policy.', true); return null; }
   const need = minAge(country);
   if (age < need) { toast('The minimum age in ' + country + ' is ' + need + '.', true); return null; }
   return {age: age, country: country};
