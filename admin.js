@@ -12,7 +12,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var api = null, me = null;
-  var users = [], wds = [], audit = [];
+  var users = [], wds = [], audit = [], polls = [];
   var tab = 'withdrawals', wdFilter = 'pending', wdSearch = '', userSearch = '';
   var idleTimer = null, busy = false;
 
@@ -97,8 +97,8 @@
   async function loadAll() {
     $('loadMsg').textContent = 'Loading...';
     try {
-      var r = await Promise.all([api.listUsers(), api.listWithdrawals(), api.listAudit()]);
-      users = r[0]; wds = r[1]; audit = r[2];
+      var r = await Promise.all([api.listUsers(), api.listWithdrawals(), api.listAudit(), api.listPolls()]);
+      users = r[0]; wds = r[1]; audit = r[2]; polls = r[3];
       $('loadMsg').textContent = 'Updated ' + new Date().toLocaleTimeString();
       renderAll();
     } catch (e) {
@@ -131,7 +131,7 @@
 
   function renderTabs() {
     var pend = wds.filter(function (w) { return w.status === 'pending'; }).length;
-    var defs = [['withdrawals', 'Withdrawals' + (pend ? ' (' + pend + ')' : '')], ['users', 'Users'], ['audit', 'Activity log']];
+    var defs = [['withdrawals', 'Withdrawals' + (pend ? ' (' + pend + ')' : '')], ['users', 'Users'], ['polls', 'Polls'], ['audit', 'Activity log']];
     var box = $('tabs');
     clear(box);
     defs.forEach(function (d) {
@@ -140,9 +140,10 @@
   }
 
   function renderTab() {
-    ['withdrawals', 'users', 'audit'].forEach(function (t) { $('pane-' + t).style.display = tab === t ? '' : 'none'; });
+    ['withdrawals', 'users', 'polls', 'audit'].forEach(function (t) { $('pane-' + t).style.display = tab === t ? '' : 'none'; });
     if (tab === 'withdrawals') renderWithdrawals();
     if (tab === 'users') renderUsers();
+    if (tab === 'polls') renderPolls();
     if (tab === 'audit') renderAudit();
   }
 
@@ -285,6 +286,58 @@
     modal({title: u.name || 'User', body: body, noConfirm: true});
   }
 
+  // ---------- polls ----------
+  function renderPolls() {
+    var box = $('pollList');
+    clear(box);
+    if (!polls.length) { box.appendChild(h('div', {class: 'empty', text: 'No polls yet. Publish your first one above.'})); return; }
+    polls.forEach(function (p) {
+      var res = h('div', {class: 'm', id: 'res-' + p.id});
+      var actions = h('div', {class: 'actions'});
+      actions.appendChild(h('button', {class: 'btn ghost', onclick: function () { showResults(p, res); }}, 'Results'));
+      if (p.active) actions.appendChild(h('button', {class: 'btn bad', onclick: function () { closeOne(p); }}, 'Close poll'));
+      box.appendChild(h('div', {class: 'row', style: 'grid-template-columns:1fr'},
+        h('div', null, h('b', {text: p.question}), ' ', h('span', {class: 'badge ' + (p.active ? 'paid' : 'rejected'), text: p.active ? 'open' : 'closed'})),
+        h('div', {class: 'm', text: p.options.length + ' answers | +' + p.reward + ' pts | ' + when(p.createdAt)}),
+        actions, res));
+    });
+  }
+  async function showResults(p, el) {
+    el.textContent = 'Loading...';
+    try {
+      var votes = await api.pollResults(p.id);
+      var counts = p.options.map(function () { return 0; });
+      votes.forEach(function (c) { if (counts[c] !== undefined) counts[c]++; });
+      el.textContent = votes.length + ' answers: ' + p.options.map(function (o, i) { return o + ' = ' + counts[i]; }).join(' | ');
+    } catch (e) { el.textContent = ''; toast(errText(e), true); }
+  }
+  async function closeOne(p) {
+    if (busy) return;
+    busy = true;
+    try { await api.closePoll(p.id, me.email); toast('Poll closed.'); await loadAll(); }
+    catch (e) { toast(errText(e), true); }
+    busy = false;
+  }
+  async function publishNew() {
+    if (busy) return;
+    var q = $('pollQ').value.trim();
+    var opts = Array.prototype.map.call(document.querySelectorAll('.pollOpt'), function (i) { return i.value.trim(); }).filter(Boolean);
+    var reward = parseInt($('pollReward').value, 10);
+    if (q.length < 5) { toast('Write the question (at least 5 characters).', true); return; }
+    if (opts.length < 2) { toast('Give at least 2 answers.', true); return; }
+    if (!(reward >= 0 && reward <= 50)) { toast('Reward must be between 0 and 50 points.', true); return; }
+    busy = true;
+    try {
+      var open = polls.filter(function (p) { return p.active; }).map(function (p) { return p.id; });
+      await api.publishPoll(q, opts, reward, open, me.email);
+      $('pollQ').value = '';
+      document.querySelectorAll('.pollOpt').forEach(function (i) { i.value = ''; });
+      toast('Poll published.');
+      await loadAll();
+    } catch (e) { toast(errText(e), true); }
+    busy = false;
+  }
+
   // ---------- audit ----------
   function renderAudit() {
     var box = $('auditList');
@@ -354,6 +407,7 @@
     });
     $('btnRefresh').addEventListener('click', loadAll);
     $('btnCsv').addEventListener('click', exportCsv);
+    $('btnPublishPoll').addEventListener('click', publishNew);
     $('wdSearch').addEventListener('input', function (e) { wdSearch = e.target.value; renderWithdrawals(); });
     $('userSearch').addEventListener('input', function (e) { userSearch = e.target.value; renderUsers(); });
     $('modalClose').addEventListener('click', closeModal);
