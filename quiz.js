@@ -107,14 +107,17 @@
   if (!box) return;
   var elProg = document.getElementById('quizProgress'), elTopic = document.getElementById('quizTopic'),
       elQ = document.getElementById('quizQuestion'), elOpts = document.getElementById('quizOptions'),
-      elMsg = document.getElementById('quizMsg'), elBtn = document.getElementById('quizBtn');
+      elMsg = document.getElementById('quizMsg'), elBtn = document.getElementById('quizBtn'),
+      elBack = document.getElementById('quizBack'), elHome = document.getElementById('quizHome');
 
   var day = Math.floor(Date.now() / 86400000);                 // same day number the server uses (UTC)
   var todays = TOPICS.map(function (t) { return { topic: t.name, item: t.q[day % t.q.length] }; });
-  var key = 'dnc_quiz3_' + day;
+  var key = 'dnc_quiz3_' + day, adKey = 'dnc_quiz3ad_' + day;
   var picks = [];                                              // answers chosen so far today
   try { var raw = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(raw)) picks = raw.slice(0, 3); } catch (e) {}
-  var busy = false;
+  var adSeen = false;
+  try { adSeen = localStorage.getItem(adKey) === '1'; } catch (e) {}
+  var busy = false, mode = '';
 
   function score() { var n = 0; picks.forEach(function (p, i) { if (p === todays[i].item[2]) n++; }); return n; }
   function reward(n) { return n >= 3 ? 10 : n === 2 ? 5 : 0; }
@@ -122,7 +125,30 @@
 
   function render() {
     var done = picks.length >= 3;
-    elOpts.innerHTML = ''; elBtn.style.display = 'none';
+    elOpts.innerHTML = ''; elBtn.style.display = 'none'; elBack.style.display = 'none'; mode = '';
+    var who = window.dncQuizInfo ? window.dncQuizInfo() : { signedIn: false, claimedDay: -1 };
+    if (!who.signedIn) {                                       // the quiz is for members only
+      elProg.textContent = '3 questions a day';
+      elTopic.textContent = '';
+      elQ.textContent = 'Join free or log in to play today\'s quiz and win up to 10 pts.';
+      elMsg.textContent = 'Get 2 right to win 5 pts, or all 3 to win 10 pts. One quiz a day.';
+      elBtn.style.display = ''; elBtn.textContent = 'Join Free To Play'; mode = 'join';
+      return;
+    }
+    if (!done && picks.length === 2 && !adSeen) {              // break after question 2
+      elProg.textContent = 'Quick break';
+      elTopic.textContent = '';
+      elQ.textContent = 'Sponsor message';
+      var ad = document.createElement('div');
+      ad.className = 'ad'; ad.setAttribute('translate', 'no');
+      ad.innerHTML = '<b>ADVERTISE HERE</b><br><small>Contact: support@dannachiearn.com</small>';
+      elOpts.appendChild(ad);
+      elMsg.textContent = 'Tap Continue when you are ready for question 3. If a page opens, press Back to return. Your answers are saved.';
+      elBtn.style.display = ''; elBtn.textContent = 'Continue to question 3'; mode = 'continue';
+      elBack.style.display = ''; elBack.textContent = 'Back';
+      if (window.dncQuizAdBreak) { try { window.dncQuizAdBreak(elOpts); } catch (e) {} }
+      return;
+    }
     if (!done) {
       var i = picks.length, cur = todays[i];
       elProg.textContent = 'Question ' + (i + 1) + ' of 3';
@@ -135,13 +161,13 @@
         elOpts.appendChild(b);
       });
       elMsg.textContent = 'Get 2 right to win 5 pts, or all 3 to win 10 pts. One quiz a day.';
+      if (i > 0) { elBack.style.display = ''; elBack.textContent = 'Back'; }
       return;
     }
-    var n = score(), r = reward(n), info = window.dncQuizInfo ? window.dncQuizInfo() : { signedIn: false, claimedDay: -1 };
+    var n = score(), r = reward(n), info = who;
     elProg.textContent = 'Today\'s quiz is done';
     elTopic.textContent = '';
     elQ.textContent = 'You got ' + n + ' out of 3 right.';
-    // show each question with the right answer
     todays.forEach(function (t, i) {
       var p = document.createElement('p'); p.className = 'small'; p.style.margin = '4px 0'; p.setAttribute('translate', 'no');
       p.textContent = (picks[i] === t.item[2] ? '\u2705 ' : '\u274C ') + t.item[0] + ' ' + t.item[1][t.item[2]];
@@ -149,15 +175,20 @@
     });
     if (r === 0) elMsg.textContent = 'No points this time. Come back tomorrow for 3 new questions.';
     else if (info.claimedDay >= day) elMsg.textContent = 'You won +' + r + ' pts today. Come back tomorrow for 3 new questions.';
-    else if (!info.signedIn) { elMsg.textContent = 'You won ' + r + ' pts! Join free or log in to claim them.'; elBtn.style.display = ''; elBtn.textContent = 'Join Free To Claim'; }
-    else { elMsg.textContent = 'You won ' + r + ' pts! Tap the button to claim them.'; elBtn.style.display = ''; elBtn.textContent = 'Claim +' + r + ' pts'; }
+    else { elMsg.textContent = 'You won ' + r + ' pts! Tap the button to claim them.'; elBtn.style.display = ''; elBtn.textContent = 'Claim +' + r + ' pts'; mode = 'claim'; }
   }
   function answer(k) { picks.push(k); save(); render(); }
 
+  elBack.addEventListener('click', function () {               // go back one step (only while the quiz is not finished)
+    if (picks.length >= 3 || picks.length === 0) return;
+    picks.pop(); save(); render();
+  });
+  elHome.addEventListener('click', function () { if (window.openDash) window.openDash('overview'); });
   elBtn.addEventListener('click', function () {
     if (busy) return;
-    var info = window.dncQuizInfo ? window.dncQuizInfo() : { signedIn: false };
-    if (!info.signedIn) { if (window.openLogin) window.openLogin('signup'); return; }
+    if (mode === 'continue') { adSeen = true; try { localStorage.setItem(adKey, '1'); } catch (e) {} render(); return; }
+    if (mode === 'join') { if (window.openLogin) window.openLogin('signup'); return; }
+    if (mode !== 'claim') return;
     busy = true;
     Promise.resolve(window.dncQuizClaim(day, reward(score()))).then(function () { busy = false; render(); }, function () { busy = false; render(); });
   });
