@@ -64,7 +64,7 @@
 <div class="card"><h2>More Survey Partners <span class="soon">Coming soon</span></h2><p>We are working to add more global survey partners. Join free and we will announce when they go live.</p><button class="btn" style="width:100%" disabled>Coming soon</button></div>
 <div class="card"><h2>Short Surveys <span class="soon">Coming soon</span></h2><p>Quick surveys on music, football, games and tech.</p><button class="btn btn-gold" style="width:100%" disabled>Coming soon</button></div>
 <div class="card"><h2>Premium Surveys <span class="soon">Coming soon</span></h2><p>Higher-paying surveys for USA, UK and Europe.</p><button class="btn" style="width:100%;background:#7b2ff7" disabled>Coming soon</button></div>
-<div class="card"><h2>Quick Polls <span class="soon">Coming soon</span></h2><p>Polls of 1-3 minutes.</p><button class="btn" style="width:100%;background:#ff5a00" disabled>Coming soon</button></div>
+<div class="card" id="quizCard"><h2>Daily Quiz</h2><p id="quizProgress" class="small" style="margin:0"></p><p class="small" style="margin:0 0 6px"><b id="quizTopic" translate="no"></b></p><p id="quizQuestion" style="font-weight:700;margin:6px 0" translate="no"></p><div id="quizOptions"></div><p id="quizMsg" class="small" style="margin-top:8px"></p><button class="btn btn-gold" id="quizBtn" type="button" style="display:none;width:100%;margin-top:6px"></button></div>
 <div class="card"><h2>Referral - Earn More</h2><p>Share your link. When a friend joins and completes 1 survey you get 50 pts (starts when surveys go live).</p><button class="btn btn-green" style="width:100%" onclick="copyReferral()">Copy My Referral Link</button></div>
 <div class="card"><h2>3 Steps To Get Paid</h2><p>1. Join Free<br>2. Take surveys (when live)<br>3. Get paid<br>Payouts: Nigeria - Bank Transfer, Airtime, Crypto (USDT). Other countries - Crypto (USDT).</p><button class="btn btn-green" style="width:100%" onclick="joinOrDash()">Join Free Now</button></div>
 </section>
@@ -100,6 +100,7 @@
 <div class="stat stat-gold"><div class="small">Balance</div><div class="big" id="dashMoney">₦0.00 = $0.00</div><div class="small" id="dashCountry">Country: Nigeria</div></div>
 </div>
 <button class="btn btn-gold" style="width:100%" onclick="dailyBonus()">Claim Daily Bonus +10 pts</button><p id="bonusMsg" class="small" style="margin-top:8px"></p></div>
+<div class="card" id="pollCard" data-sec="overview" style="margin-top:14px;display:none"><h2>🗳️ Weekly Poll</h2><p class="small" id="pollQuestion"></p><div id="pollOptions"></div><p class="small" id="pollMsg" style="margin-top:8px"></p></div>
 <div class="card" data-sec="cashout" style="margin-top:14px"><h2>💳 Cashout - Payment Method</h2><p class="small">Choose how you want to be paid. Withdrawal requests are checked by our team and paid manually. Your email must be verified.</p>
 <select id="payout" onchange="onPayoutChange()"><option>Bank Transfer</option></select>
 <input id="payoutAccount" placeholder="Payout account">
@@ -191,11 +192,13 @@
 <p style="margin-top:12px"><span class="link" onclick="forgotPin()">Forgot PIN? Log out</span></p></div></div>
 
 <script src="script.js"></script>
+<script src="quiz.js"></script>
+<script src="i18n.js"></script>
 
 <!-- FIREBASE LOGIN (Google, email + password, reset, verification) - kept separate from the Monetag code at the top -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, writeBatch, collection, query, where, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, writeBatch, collection, query, where, orderBy, limit, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged,
          createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail,
          sendEmailVerification, updateProfile, updatePassword, reauthenticateWithCredential,
@@ -277,6 +280,22 @@ window.cloud = {
     const batch = writeBatch(dbi);
     batch.set(doc(dbi, "withdrawals", id), Object.assign({}, wd, { status: "pending", createdAt: serverTimestamp() }));
     batch.update(doc(dbi, "users", uid), { points: newPoints, lastWithdrawalId: id });
+    await batch.commit();
+  },
+  // Weekly poll: newest open poll, and whether this user already answered it
+  async latestPoll(uid) {
+    const snap = await getDocs(query(collection(dbi, "polls"), orderBy("createdAt", "desc"), limit(5)));
+    const d = snap.docs.find(function (x) { return x.data().active === true; });
+    if (!d) return null;
+    const x = d.data();
+    const v = await getDoc(doc(dbi, "polls", d.id, "votes", uid));
+    return { id: d.id, question: x.question, options: x.options, reward: x.reward, voted: v.exists() };
+  },
+  // The vote and the reward points are written together or not at all
+  async vote(uid, pollId, choice, newPoints) {
+    const batch = writeBatch(dbi);
+    batch.set(doc(dbi, "polls", pollId, "votes", uid), { choice: choice, at: serverTimestamp() });
+    batch.update(doc(dbi, "users", uid), { points: newPoints, lastPoll: pollId });
     await batch.commit();
   },
   async myWithdrawals(uid) {
