@@ -64,7 +64,7 @@
 <div class="card"><h2>More Survey Partners <span class="soon">Coming soon</span></h2><p>We are working to add more global survey partners. Join free and we will announce when they go live.</p><button class="btn" style="width:100%" disabled>Coming soon</button></div>
 <div class="card"><h2>Short Surveys <span class="soon">Coming soon</span></h2><p>Quick surveys on music, football, games and tech.</p><button class="btn btn-gold" style="width:100%" disabled>Coming soon</button></div>
 <div class="card"><h2>Premium Surveys <span class="soon">Coming soon</span></h2><p>Higher-paying surveys for USA, UK and Europe.</p><button class="btn" style="width:100%;background:#7b2ff7" disabled>Coming soon</button></div>
-<div class="card" id="quizCard"><h2>Daily Quiz</h2><p id="quizProgress" class="small" style="margin:0"></p><p class="small" style="margin:0 0 6px"><b id="quizTopic" translate="no"></b></p><p id="quizQuestion" style="font-weight:700;margin:6px 0" translate="no"></p><div id="quizOptions"></div><p id="quizMsg" class="small" style="margin-top:8px"></p><button class="btn btn-gold" id="quizBtn" type="button" style="display:none;width:100%;margin-top:6px"></button></div>
+<div class="card" id="quizTeaser"><h2>Daily Quiz</h2><p>3 quick questions a day. Get 2 right to win 5 pts, or all 3 to win 10 pts.</p><button class="btn btn-gold" style="width:100%" onclick="if (user) openDash('quiz'); else openLogin('signup')">Play Daily Quiz</button></div>
 <div class="card"><h2>Referral - Earn More</h2><p>Share your link. When a friend joins and completes 1 survey you get 50 pts (starts when surveys go live).</p><button class="btn btn-green" style="width:100%" onclick="copyReferral()">Copy My Referral Link</button></div>
 <div class="card"><h2>3 Steps To Get Paid</h2><p>1. Join Free<br>2. Take surveys (when live)<br>3. Get paid<br>Payouts: Nigeria - Bank Transfer, Airtime, Crypto (USDT). Other countries - Crypto (USDT).</p><button class="btn btn-green" style="width:100%" onclick="joinOrDash()">Join Free Now</button></div>
 </section>
@@ -101,6 +101,7 @@
 </div>
 <button class="btn btn-gold" style="width:100%" onclick="dailyBonus()">Claim Daily Bonus +10 pts</button><p id="bonusMsg" class="small" style="margin-top:8px"></p></div>
 <div class="card" id="pollCard" data-sec="overview" style="margin-top:14px;display:none"><h2>🗳️ Weekly Poll</h2><p class="small" id="pollQuestion"></p><div id="pollOptions"></div><p class="small" id="pollMsg" style="margin-top:8px"></p></div>
+<div class="card" id="quizCard" data-sec="quiz" style="margin-top:14px"><button class="btn" id="quizHome" type="button">&larr; Back to Overview</button><h2 style="margin-top:10px">🧠 Daily Quiz</h2><p id="quizProgress" class="small" style="margin:0"></p><p class="small" style="margin:0 0 6px"><b id="quizTopic" translate="no"></b></p><p id="quizQuestion" style="font-weight:700;margin:6px 0" translate="no"></p><div id="quizOptions"></div><p id="quizMsg" class="small" style="margin-top:8px"></p><button class="btn btn-gold" id="quizBtn" type="button" style="display:none;width:100%;margin-top:6px"></button><button class="btn" id="quizBack" type="button" style="display:none;width:100%;margin-top:6px">Back</button></div>
 <div class="card" data-sec="cashout" style="margin-top:14px"><h2>💳 Cashout - Payment Method</h2><p class="small">Choose how you want to be paid. Withdrawal requests are checked by our team and paid manually. Your email must be verified.</p>
 <select id="payout" onchange="onPayoutChange()"><option>Bank Transfer</option></select>
 <input id="payoutAccount" placeholder="Payout account">
@@ -167,6 +168,7 @@
     <div class="submenu">
       <button class="sub-item" data-view="overview" onclick="openDash('overview')">📊 <span>Overview</span></button>
       <button class="sub-item" data-view="profile" onclick="openDash('profile')">👤 <span>Profile</span></button>
+      <button class="sub-item" data-view="quiz" onclick="openDash('quiz')">🧠 <span>Daily Quiz</span></button>
       <button class="sub-item" data-view="cashout" onclick="openDash('cashout')">💵 <span>Cashout</span></button>
     </div>
   </div>
