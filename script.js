@@ -308,6 +308,7 @@ function applyDashView() {
   if (dashView === 'verify') renderVerify();
   if (dashView === 'cashout') loadWithdrawals();
   if (dashView === 'overview') loadPoll();
+  if (dashView === 'quiz' && window.dncQuizRefresh) window.dncQuizRefresh();
 }
 function openMenu() { $('drawer').classList.add('open'); $('overlay').classList.add('show'); }
 function closeMenu() { $('drawer').classList.remove('open'); $('overlay').classList.remove('show'); }
