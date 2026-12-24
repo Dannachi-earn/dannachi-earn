@@ -8,6 +8,17 @@
   var LANGS = ['fr', 'ha', 'yo', 'ig'];
 
   var E = [
+    ['Play Daily Quiz', 'Jouer au quiz du jour', 'Yi tambayoyin yau', 'Ṣe ìdánwò òní', 'Gwuo ajụjụ taa'],
+    ['3 quick questions a day. Get 2 right to win 5 pts, or all 3 to win 10 pts.', '3 questions rapides par jour. 2 bonnes réponses = 5 pts, les 3 = 10 pts.', 'Tambayoyi 3 masu sauri a rana. Ka amsa 2 daidai don maki 5, ko duka 3 don maki 10.', 'Ìbéèrè mẹ́ta kíákíá lójoojúmọ́. 2 tọ́ = ojú ìwọ̀n 5, gbogbo 3 = 10.', 'Ajụjụ 3 ngwa ngwa kwa ụbọchị. 2 ziri ezi = akara 5, 3 niile = 10.'],
+    ['← Back to Overview', '← Retour à l\'aperçu', '← Koma zuwa Bayani', '← Padà sí Àkópọ̀', '← Laghachi na Nchịkọta'],
+    ['Back', 'Retour', 'Komawa', 'Padà', 'Laghachi'],
+    ['Quick break', 'Petite pause', 'Ɗan hutu', 'Ìsinmi kékeré', 'Ezumike obere'],
+    ['Sponsor message', 'Message du sponsor', 'Saƙon mai tallafi', 'Ìkéde onígbọ̀wọ́', 'Ozi onye na-akwado'],
+    ['Continue to question 3', 'Continuer vers la question 3', 'Ci gaba zuwa tambaya ta 3', 'Tẹ̀síwájú sí ìbéèrè 3', 'Gaa n\'ihu na ajụjụ 3'],
+    ['Tap Continue when you are ready for question 3. If a page opens, press Back to return. Your answers are saved.', 'Appuyez sur Continuer quand vous êtes prêt pour la question 3. Si une page s\'ouvre, appuyez sur Retour. Vos réponses sont enregistrées.', 'Danna Ci gaba idan kun shirya tambaya ta 3. Idan shafi ya buɗe, danna Komawa. An adana amsoshinku.', 'Tẹ Tẹ̀síwájú nígbà tí o bá ṣetán fún ìbéèrè 3. Bí ojú-ewé bá ṣí, tẹ Padà. A ti fi ìdáhùn rẹ pamọ́.', 'Pịa Gaa n\'ihu mgbe ị dị njikere maka ajụjụ 3. Ọ bụrụ na ibe meghere, pịa Laghachi. Echekwara azịza gị.'],
+    ['3 questions a day', '3 questions par jour', 'Tambayoyi 3 a rana', 'Ìbéèrè mẹ́ta lójoojúmọ́', 'Ajụjụ 3 kwa ụbọchị'],
+    ['Join free or log in to play today\'s quiz and win up to 10 pts.', 'Inscrivez-vous gratuitement ou connectez-vous pour jouer au quiz du jour et gagner jusqu\'à 10 pts.', 'Shiga kyauta ko ku shiga don yin tambayoyin yau ku ci har maki 10.', 'Darapọ̀ lọ́fẹ̀ẹ́ tàbí wọlé láti ṣe ìdánwò òní kí o sì gba tó ojú ìwọ̀n 10.', 'Sonye n\'efu ma ọ bụ banye ka ị zaa ajụjụ taa ma nweta ruo akara 10.'],
+    ['Join Free To Play', 'Rejoignez gratuitement pour jouer', 'Shiga kyauta don yin wasa', 'Darapọ̀ lọ́fẹ̀ẹ́ láti ṣeré', 'Sonye n\'efu ka ị gwa egwuregwu'],
     ['Get 2 right to win 5 pts, or all 3 to win 10 pts. One quiz a day.', 'Trouvez 2 bonnes réponses pour gagner 5 pts, ou les 3 pour gagner 10 pts. Un quiz par jour.', 'Ka amsa 2 daidai don samun maki 5, ko duka 3 don maki 10. Tambaya ɗaya a rana.', 'Dá 2 lóhùn dáadáa láti gba ojú ìwọ̀n 5, tàbí gbogbo 3 láti gba 10. Ìdánwò kan lójoojúmọ́.', 'Zaa 2 n\'ụzọ ziri ezi iji nweta akara 5, ma ọ bụ 3 niile iji nweta 10. Ajụjụ otu ụbọchị.'],
     ['Today\'s quiz is done', 'Le quiz du jour est terminé', 'An gama tambayoyin yau', 'Ìdánwò òní ti parí', 'Ajụjụ taa agwụla'],
     ['No points this time. Come back tomorrow for 3 new questions.', 'Pas de points cette fois. Revenez demain pour 3 nouvelles questions.', 'Babu maki a wannan karon. Ku dawo gobe don sabbin tambayoyi 3.', 'Kò sí ojú ìwọ̀n lọ́tẹ̀ yìí. Padà wá lọ́la fún ìbéèrè tuntun mẹ́ta.', 'Enweghị akara oge a. Laghachi echi maka ajụjụ ọhụrụ 3.'],
