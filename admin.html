@@ -85,6 +85,18 @@ label{font-weight:600;font-size:13px}
       <div class="tools"><input id="userSearch" placeholder="Search name, email, country, referral code..."></div>
       <div id="userList"></div>
     </div>
+    <div id="pane-polls" style="display:none">
+      <div class="stat" style="margin-bottom:14px">
+        <div class="k">New weekly poll (publishing it closes the old one)</div>
+        <label for="pollQ">Question</label><input id="pollQ" maxlength="140" placeholder="e.g. Which payout do you want most?">
+        <label>Answers (2 to 4)</label>
+        <input class="pollOpt" maxlength="40" placeholder="Answer 1"><input class="pollOpt" maxlength="40" placeholder="Answer 2">
+        <input class="pollOpt" maxlength="40" placeholder="Answer 3 (optional)"><input class="pollOpt" maxlength="40" placeholder="Answer 4 (optional)">
+        <label for="pollReward">Reward points (0 to 50)</label><input id="pollReward" type="number" min="0" max="50" value="20">
+        <button class="btn ok" id="btnPublishPoll">Publish poll</button>
+      </div>
+      <div id="pollList"></div>
+    </div>
     <div id="pane-audit" style="display:none"><div id="auditList"></div></div>
   </div>
 </div>
@@ -95,7 +107,7 @@ label{font-weight:600;font-size:13px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, getDocs, query, orderBy, limit, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, getDocs, query, orderBy, limit, runTransaction, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = { apiKey: "AIzaSyD0q4OaAb259y2zGODqoLehQrxg_LEWxbo", authDomain: "dannachi-earn.firebaseapp.com", projectId: "dannachi-earn", storageBucket: "dannachi-earn.firebasestorage.app", messagingSenderId: "37582488965", appId: "1:37582488965:web:8bb771faddce55543d70ec", measurementId: "G-503VCQE6SD" };
 
@@ -146,6 +158,35 @@ window.adminApi = {
         at: serverTimestamp()
       });
     });
+  },
+  // ---- Weekly polls ----
+  async listPolls() {
+    const s = await getDocs(query(collection(db, "polls"), orderBy("createdAt", "desc"), limit(30)));
+    return s.docs.map((d) => { const x = d.data(); return Object.assign({ id: d.id }, x, { createdAt: ms(x.createdAt) }); });
+  },
+  async pollResults(id) {
+    const s = await getDocs(collection(db, "polls", id, "votes"));
+    return s.docs.map((d) => d.data().choice);
+  },
+  // Publishing closes every poll that is still open, then opens the new one
+  async publishPoll(question, options, reward, openIds, adminEmail) {
+    const b = writeBatch(db);
+    openIds.forEach((id) => b.update(doc(db, "polls", id), { active: false }));
+    const pref = doc(collection(db, "polls"));
+    b.set(pref, { question: question, options: options, reward: reward, active: true, createdAt: serverTimestamp() });
+    b.set(doc(collection(db, "audit")), {
+      admin: adminEmail, action: "poll_published", target: pref.id,
+      detail: question.slice(0, 140) + " | +" + reward + " pts", at: serverTimestamp()
+    });
+    await b.commit();
+  },
+  async closePoll(id, adminEmail) {
+    const b = writeBatch(db);
+    b.update(doc(db, "polls", id), { active: false });
+    b.set(doc(collection(db, "audit")), {
+      admin: adminEmail, action: "poll_closed", target: id, detail: "closed", at: serverTimestamp()
+    });
+    await b.commit();
   },
   async adjustPoints(uid, delta, reason, adminEmail) {
     await runTransaction(db, async (t) => {
