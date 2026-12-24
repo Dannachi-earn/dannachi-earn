@@ -83,7 +83,7 @@ function makeCode(name) {
   return 'DNC-' + letters + '-' + Math.floor(1000 + Math.random() * 9000);
 }
 function newData(name) {
-  return {points: 0, done: 0, lastBonusDay: -1, profile: null, profileBonus: false,
+  return {points: 0, done: 0, lastBonusDay: -1, lastQuizDay: -1, profile: null, profileBonus: false,
           referral: makeCode(name), referredBy: '', payout: 'PayPal', account: '', bank: '',
           welcomed: false, shared: false, banned: false, lastWithdrawalId: ''};
 }
@@ -95,6 +95,7 @@ function utcDay() { return Math.floor(Date.now() / 86400000); }
 function toDoc() {
   return {name: user.name, email: user.email, age: user.age, country: user.country,
           points: data.points, done: data.done, lastBonusDay: data.lastBonusDay,
+          lastQuizDay: typeof data.lastQuizDay === 'number' ? data.lastQuizDay : -1,
           profile: data.profile || null, profileBonus: !!data.profileBonus,
           referral: data.referral, referredBy: data.referredBy || '',
           payout: data.payout || 'PayPal', account: data.account || '', bank: data.bank || '',
@@ -104,6 +105,7 @@ function toDoc() {
 function fromDoc(d) {
   return {points: d.points || 0, done: d.done || 0,
           lastBonusDay: typeof d.lastBonusDay === 'number' ? d.lastBonusDay : -1,
+          lastQuizDay: typeof d.lastQuizDay === 'number' ? d.lastQuizDay : -1,
           profile: d.profile || null, profileBonus: !!d.profileBonus,
           referral: d.referral || makeCode(d.name), referredBy: d.referredBy || '',
           payout: d.payout || 'PayPal', account: d.account || '', bank: d.bank || '',
@@ -168,6 +170,7 @@ function fmt(points) {
 }
 
 function updateUI() {
+  if (window.dncQuizRefresh) setTimeout(window.dncQuizRefresh, 0);
   const pts = data ? data.points : 0;
   const country = user ? user.country : 'Nigeria';
   $('pointsDisplay').textContent = pts.toLocaleString() + ' pts';
@@ -304,6 +307,7 @@ function applyDashView() {
   if (dashView === 'password') renderPassword();
   if (dashView === 'verify') renderVerify();
   if (dashView === 'cashout') loadWithdrawals();
+  if (dashView === 'overview') loadPoll();
 }
 function openMenu() { $('drawer').classList.add('open'); $('overlay').classList.add('show'); }
 function closeMenu() { $('drawer').classList.remove('open'); $('overlay').classList.remove('show'); }
@@ -347,6 +351,7 @@ function toggleFaq(el) {
 
 function changeLang(v) {
   $('heroTitle').textContent = TITLES[v] || TITLES.en;
+  if (window.dncSetLang) window.dncSetLang(v);
   try { localStorage.setItem('dnc_lang', v); } catch (e) {}
 }
 
@@ -810,6 +815,84 @@ async function dailyBonus() {
   updateUI();
   $('bonusMsg').textContent = '+' + DAILY_BONUS + ' pts added! Come back tomorrow.';
   toast('You got +' + DAILY_BONUS + ' pts!');
+}
+
+// ---- Daily quiz reward (quiz.js shows the questions) ----
+async function claimQuiz(day, reward) {
+  if (!user) { toast('Join free or log in to claim your quiz points.', true); showPage('loginPage'); return false; }
+  if (blockedIfBanned()) return false;
+  if (reward !== 5 && reward !== 10) return false;
+  if (day !== utcDay()) { toast('The quiz changed. Please reload the page.', true); return false; }
+  if ((typeof data.lastQuizDay === 'number' ? data.lastQuizDay : -1) >= day) { toast('You already claimed your quiz points today.', true); return false; }
+  const backup = JSON.parse(JSON.stringify(data));
+  data.lastQuizDay = day;
+  data.points += reward;
+  if (!(await persist(backup))) return false;
+  updateUI();
+  toast('Quiz points added: +' + reward + ' pts!');
+  return true;
+}
+window.dncQuizInfo = function () {
+  return {signedIn: !!user, claimedDay: (user && data && typeof data.lastQuizDay === 'number') ? data.lastQuizDay : -1};
+};
+window.dncQuizClaim = claimQuiz;
+
+// ---- Weekly poll ----
+let pollState = null, pollBusy = false;
+async function loadPoll() {
+  const card = $('pollCard');
+  if (!card) return;
+  // The card is hidden unless the cloud has an open poll
+  card.style.display = 'none';
+  pollState = null;
+  if (!user || !cloudOK || !window.cloud || !window.cloud.latestPoll) return;
+  try {
+    pollState = await window.cloud.latestPoll(user.uid);
+  } catch (e) { console.warn('Poll load failed', e); return; }
+  renderPoll();
+}
+function renderPoll() {
+  const card = $('pollCard');
+  if (!pollState) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  $('pollQuestion').textContent = pollState.question;
+  const box = $('pollOptions');
+  box.textContent = '';
+  if (pollState.voted) {
+    $('pollMsg').textContent = 'Thanks for answering this poll. A new one comes soon!';
+    return;
+  }
+  $('pollMsg').textContent = 'Answer once and get +' + pollState.reward + ' pts.';
+  pollState.options.forEach(function (text, i) {
+    const b = document.createElement('button');
+    b.className = 'btn pollbtn';
+    b.textContent = text;
+    b.addEventListener('click', function () { votePoll(i); });
+    box.appendChild(b);
+  });
+}
+async function votePoll(choice) {
+  if (pollBusy || !pollState || pollState.voted || !user) return;
+  if (blockedIfBanned()) return;
+  pollBusy = true;
+  const backup = JSON.parse(JSON.stringify(data));
+  const p = pollState;
+  try {
+    data.points += p.reward;
+    await window.cloud.vote(user.uid, p.id, choice, data.points);
+    saveLocal();
+    p.voted = true;
+    updateUI();
+    renderPoll();
+    toast('Thanks! +' + p.reward + ' pts added.');
+  } catch (e) {
+    console.warn('Vote failed', e);
+    data = backup;
+    updateUI();
+    toast('Could not send your answer. The poll may have closed. Please try again later.', true);
+    loadPoll();
+  }
+  pollBusy = false;
 }
 
 async function saveProfile() {
