@@ -84,7 +84,7 @@ function makeCode(name) {
 }
 function newData(name) {
   return {points: 0, done: 0, lastBonusDay: -1, lastQuizDay: -1, profile: null, profileBonus: false,
-          referral: makeCode(name), referredBy: '', payout: 'PayPal', account: '', bank: '',
+          referral: makeCode(name), referredBy: '', payout: '', account: '', bank: '',
           welcomed: false, shared: false, banned: false, lastWithdrawalId: ''};
 }
 function dataKey() { return 'dnc_data_' + user.email.toLowerCase(); }
@@ -98,7 +98,7 @@ function toDoc() {
           lastQuizDay: typeof data.lastQuizDay === 'number' ? data.lastQuizDay : -1,
           profile: data.profile || null, profileBonus: !!data.profileBonus,
           referral: data.referral, referredBy: data.referredBy || '',
-          payout: data.payout || 'PayPal', account: data.account || '', bank: data.bank || '',
+          payout: data.payout || '', account: data.account || '', bank: data.bank || '',
           welcomed: !!data.welcomed, shared: !!data.shared,
           lastWithdrawalId: data.lastWithdrawalId || ''};
 }
@@ -108,7 +108,7 @@ function fromDoc(d) {
           lastQuizDay: typeof d.lastQuizDay === 'number' ? d.lastQuizDay : -1,
           profile: d.profile || null, profileBonus: !!d.profileBonus,
           referral: d.referral || makeCode(d.name), referredBy: d.referredBy || '',
-          payout: d.payout || 'PayPal', account: d.account || '', bank: d.bank || '',
+          payout: d.payout || '', account: d.account || '', bank: d.bank || '',
           welcomed: !!d.welcomed, shared: !!d.shared,
           banned: !!d.banned, lastWithdrawalId: d.lastWithdrawalId || ''};
 }
