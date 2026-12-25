@@ -102,6 +102,7 @@
 <button class="btn btn-gold" style="width:100%" onclick="dailyBonus()">Claim Daily Bonus +10 pts</button><p id="bonusMsg" class="small" style="margin-top:8px"></p></div>
 <div class="card" id="pollCard" data-sec="overview" style="margin-top:14px;display:none"><h2>🗳️ Weekly Poll</h2><p class="small" id="pollQuestion"></p><div id="pollOptions"></div><p class="small" id="pollMsg" style="margin-top:8px"></p></div>
 <div class="card" id="quizCard" data-sec="quiz" style="margin-top:14px"><button class="btn" id="quizHome" type="button">&larr; Back to Overview</button><h2 style="margin-top:10px">🧠 Daily Quiz</h2><p id="quizProgress" class="small" style="margin:0"></p><p class="small" style="margin:0 0 6px"><b id="quizTopic" translate="no"></b></p><p id="quizQuestion" style="font-weight:700;margin:6px 0" translate="no"></p><div id="quizOptions"></div><p id="quizMsg" class="small" style="margin-top:8px"></p><button class="btn btn-gold" id="quizBtn" type="button" style="display:none;width:100%;margin-top:6px"></button><button class="btn" id="quizBack" type="button" style="display:none;width:100%;margin-top:6px">Back</button></div>
+<div class="card" id="offersCard" data-sec="offers" style="margin-top:14px"><button class="btn" type="button" onclick="openDash('overview')">&larr; Back to Overview</button><h2 style="margin-top:10px">🎁 Offers</h2><p class="small" id="offersSoon">Offers are coming soon. Complete apps, games and tasks from our partners to earn extra points. We will tell you here when they are open.</p><div id="offersLive" style="display:none"><p class="small">Finish an offer and your points are added here within a few minutes. Some offers can take longer to confirm.</p><p class="small" id="offersMsg"></p><iframe id="offersFrame" title="Offers" style="width:100%;height:700px;border:0;border-radius:12px" loading="lazy"></iframe></div></div>
 <div class="card" data-sec="cashout" style="margin-top:14px"><h2>💳 Cashout - Payment Method</h2><p class="small">Choose how you want to be paid. Withdrawal requests are checked by our team and paid manually. Your email must be verified.</p>
 <select id="payout" onchange="onPayoutChange()"><option>Bank Transfer</option></select>
 <input id="payoutAccount" placeholder="Payout account">
@@ -169,6 +170,7 @@
       <button class="sub-item" data-view="overview" onclick="openDash('overview')">📊 <span>Overview</span></button>
       <button class="sub-item" data-view="profile" onclick="openDash('profile')">👤 <span>Profile</span></button>
       <button class="sub-item" data-view="quiz" onclick="openDash('quiz')">🧠 <span>Daily Quiz</span></button>
+      <button class="sub-item" data-view="offers" onclick="openDash('offers')">🎁 <span>Offers</span></button>
       <button class="sub-item" data-view="cashout" onclick="openDash('cashout')">💵 <span>Cashout</span></button>
     </div>
   </div>
@@ -298,6 +300,17 @@ window.cloud = {
     const batch = writeBatch(dbi);
     batch.set(doc(dbi, "polls", pollId, "votes", uid), { choice: choice, at: serverTimestamp() });
     batch.update(doc(dbi, "users", uid), { points: newPoints, lastPoll: pollId });
+    await batch.commit();
+  },
+  // Offer rewards written by the server: list the unclaimed ones, then claim one (credit + points in one batch)
+  async pendingCredits(uid) {
+    const snap = await getDocs(query(collection(dbi, "credits"), where("uid", "==", uid), where("status", "==", "pending"), limit(20)));
+    return snap.docs.map(function (d) { const x = d.data(); return { id: d.id, points: x.points }; });
+  },
+  async claimCredit(uid, id, newPoints) {
+    const batch = writeBatch(dbi);
+    batch.update(doc(dbi, "credits", id), { status: "claimed", claimedAt: serverTimestamp() });
+    batch.update(doc(dbi, "users", uid), { points: newPoints, lastCredit: id });
     await batch.commit();
   },
   async myWithdrawals(uid) {
