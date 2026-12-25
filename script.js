@@ -309,6 +309,8 @@ function applyDashView() {
   if (dashView === 'cashout') loadWithdrawals();
   if (dashView === 'overview') loadPoll();
   if (dashView === 'quiz' && window.dncQuizRefresh) window.dncQuizRefresh();
+  if (dashView === 'offers') showOffers();
+  else if (dashView === 'overview') claimCredits();
 }
 function openMenu() { $('drawer').classList.add('open'); $('overlay').classList.add('show'); }
 function closeMenu() { $('drawer').classList.remove('open'); $('overlay').classList.remove('show'); }
@@ -837,6 +839,46 @@ window.dncQuizInfo = function () {
   return {signedIn: !!user, claimedDay: (user && data && typeof data.lastQuizDay === 'number') ? data.lastQuizDay : -1};
 };
 window.dncQuizClaim = claimQuiz;
+
+// ---- Offer rewards (AdGem). The server writes a "credit" when an offer is finished;
+// here the user's own browser collects it. The database only accepts a real, pending credit.
+const OFFERWALL = {live: false, appId: '34343'}; // change live to true once AdGem approves the property
+let claimingCredits = false;
+async function claimCredits() {
+  if (claimingCredits || !user || !data || !cloudOK || !window.cloud || !window.cloud.pendingCredits || data.banned) return;
+  claimingCredits = true;
+  try {
+    const list = await window.cloud.pendingCredits(user.uid);
+    let total = 0;
+    for (const c of list) {
+      const pts = Number(c.points);
+      if (!(pts > 0) || pts > 350000) continue;
+      const backup = JSON.parse(JSON.stringify(data));
+      data.points += pts;
+      try { await window.cloud.claimCredit(user.uid, c.id, data.points); }
+      catch (e) { console.warn('Credit claim failed', e); data = backup; break; }
+      saveLocal();
+      total += pts;
+    }
+    if (total > 0) { updateUI(); toast('Offer reward added: +' + total.toLocaleString() + ' pts!'); }
+  } catch (e) { console.warn('Credit check failed', e); }
+  claimingCredits = false;
+}
+function showOffers() {
+  const live = OFFERWALL.live && user && emailVerified();
+  $('offersSoon').style.display = OFFERWALL.live ? 'none' : '';
+  $('offersLive').style.display = live ? '' : 'none';
+  if (OFFERWALL.live && user && !emailVerified()) { $('offersSoon').style.display = ''; $('offersSoon').textContent = 'Please verify your email first (Menu > Verify Email), then the offers will open here.'; }
+  if (live) {
+    const f = $('offersFrame');
+    const src = 'https://adunits.adgem.com/wall?appid=' + encodeURIComponent(OFFERWALL.appId) + '&playerid=' + encodeURIComponent(user.uid);
+    if (f.getAttribute('src') !== src) f.setAttribute('src', src);
+  }
+  claimCredits();
+}
+setInterval(claimCredits, 45000);
+setTimeout(claimCredits, 4000);
+
 
 // ---- Weekly poll ----
 let pollState = null, pollBusy = false;
