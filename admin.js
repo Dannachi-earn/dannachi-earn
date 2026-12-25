@@ -258,7 +258,7 @@
       h('div', {class: 'kv'}, h('span', {text: 'Country / age'}), h('b', {text: (u.country || '') + ' / ' + (u.age || '?')})),
       h('div', {class: 'kv'}, h('span', {text: 'Referral code'}), h('b', {text: u.referral || ''})),
       h('div', {class: 'kv'}, h('span', {text: 'Referred by'}), h('b', {text: u.referredBy || '-'})),
-      h('div', {class: 'kv'}, h('span', {text: 'Payout'}), h('b', {text: (u.payout || '') + ' ' + (u.account || '') + ' ' + (u.bank || '')})),
+      h('div', {class: 'kv'}, h('span', {text: 'Payout'}), h('b', {text: u.account ? ((u.payout || '') + ' ' + u.account + ' ' + (u.bank && u.bank !== 'Select Your Bank' ? u.bank : '')) : 'Not set yet'})),
       h('div', {class: 'kv'}, h('span', {text: 'User ID'}), h('b', {class: 'mono', text: u.id})),
       h('hr'),
       h('label', {text: 'Adjust points'}), delta, reason,
